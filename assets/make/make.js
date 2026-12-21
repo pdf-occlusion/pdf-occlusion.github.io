@@ -2782,6 +2782,8 @@ function wire() {
 }
 
 wire();
+// the add-on's hover cards on the top bar and the stage's controls (hover.js)
+if (window.matchMedia("(hover: hover)").matches) import("/assets/make/hover.js").then((m) => m.installAll?.()).catch(() => {});
 syncBar();
 watchUser(async (u) => {
   user = u;
