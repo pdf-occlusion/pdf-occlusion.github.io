@@ -441,17 +441,28 @@ function toast(msg, ms = 4000) {
 async function addFile(file) {
   if (!file) return;
   if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { toast("That isn't a PDF."); return; }
+  toast("Opening…", 60000);
   let pdf;
-  try { pdf = await openPdf(file); } catch { toast("This PDF couldn't be opened."); return; }
+  try { pdf = await openPdf(file); } catch (e) { failed("make_open_pdf", e, "This PDF couldn't be opened"); return; }
   const doc = {
     id: newId("d"), name: file.name, title: file.name.replace(/\.pdf$/i, ""), deck: localStorage.getItem("po-make-deck") || "",
     pdf: file, notes: null, notesName: "", pageCount: pdf.numPages, boxes: {}, pageModes: {}, annotations: {}, clozeCards: {},
     createdAt: Date.now(), updatedAt: Date.now(), sent: null,
   };
   closePdf(pdf);
-  await idb.put(doc);
+  try { await idb.put(doc); } catch (e) { failed("make_save_pdf", e, "This browser couldn't keep the PDF"); return; }
+  $("w-toast").classList.add("hidden");
   openDoc(doc.id);
 }
+
+// Something went wrong: say what on screen, and count it on the stats page.
+function failed(where, e, what) {
+  const msg = String(e?.message || e?.name || e || "unknown error").slice(0, 160);
+  toast(`${what}: ${msg}`, 9000);
+  try { window.poTrack?.("error", { where, message: msg, browser: navigator.userAgent.slice(0, 160) }); } catch {}
+}
+window.addEventListener("unhandledrejection", (ev) => failed("make", ev.reason, "Something went wrong"));
+window.addEventListener("error", (ev) => { if (ev.error) failed("make", ev.error, "Something went wrong"); });
 
 // A deck sent from another device that is still waiting for Anki: bring it here.
 async function openRemote(s) {
