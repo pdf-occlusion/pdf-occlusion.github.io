@@ -10,7 +10,7 @@
 //
 // Work is kept in this browser (IndexedDB) until it is removed.
 
-import { watchUser, signIn, api, API } from "/assets/app.js";
+import { watchUser, signIn, signOut, api, API } from "/assets/app.js";
 import * as apkg from "/assets/make/apkg.js";
 
 const { cardCount, buildApkg } = apkg;
@@ -90,13 +90,45 @@ const idb = (() => {
       tx.onerror = () => no(tx.error);
     });
   };
+  // A PDF is kept as its bytes: Safari keeps a picked File as a link to it,
+  // which can stop working (saving then fails with no reason, sending with "Load failed").
+  const pack = async (doc) => {
+    const out = { ...doc };
+    for (const k of ["pdf", "notes"]) if (doc[k] instanceof Blob) out[k] = { bytes: await bytesOf(doc[k]), type: "application/pdf" };
+    return out;
+  };
+  const unpack = (doc) => {
+    if (!doc) return doc;
+    for (const k of ["pdf", "notes"]) if (doc[k] && !(doc[k] instanceof Blob) && doc[k].bytes) doc[k] = memBlob(doc[k].bytes);
+    return doc;
+  };
   return {
-    all: () => run("readonly", (s) => s.getAll()),
-    get: (id) => run("readonly", (s) => s.get(id)),
-    put: (doc) => run("readwrite", (s) => s.put(doc)),
+    all: async () => (await run("readonly", (s) => s.getAll())).map(unpack),
+    get: async (id) => unpack(await run("readonly", (s) => s.get(id))),
+    put: async (doc) => { const d = await pack(doc); return run("readwrite", (s) => s.put(d)); },
     del: (id) => run("readwrite", (s) => s.delete(id)),
   };
 })();
+
+// A PDF held in memory, with its bytes remembered so saving never reads it again.
+const blobBytes = new WeakMap();
+function memBlob(bytes) {
+  const b = new Blob([bytes], { type: "application/pdf" });
+  blobBytes.set(b, bytes);
+  return b;
+}
+async function bytesOf(blob) {
+  let bytes = blobBytes.get(blob);
+  if (!bytes) {
+    try { bytes = await blob.arrayBuffer(); } catch { throw new Error("This PDF can't be read anymore. Open it again from your files"); }
+    blobBytes.set(blob, bytes);
+  }
+  return bytes;
+}
+// a file just picked: copied into memory at once, while the browser can still read it
+async function pickedPdf(file) {
+  try { return memBlob(await file.arrayBuffer()); } catch { throw new Error("The browser couldn't read that file"); }
+}
 
 const newId = (prefix = "") => prefix + [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -442,6 +474,7 @@ async function addFile(file) {
   if (!file) return;
   if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { toast("That isn't a PDF."); return; }
   toast("Opening…", 60000);
+  try { file = Object.assign(await pickedPdf(file), { name: file.name }); } catch (e) { failed("make_read_pdf", e, "This PDF couldn't be opened"); return; }
   let pdf;
   try { pdf = await openPdf(file); } catch (e) { failed("make_open_pdf", e, "This PDF couldn't be opened"); return; }
   const doc = {
@@ -2427,14 +2460,32 @@ function sliderFill() { const s = $("w-zoom-slider"); s.style.setProperty("--p",
 // Decks wait on the server until the add-on fetches them, which it does from this release on
 const NEEDS_ADDON = "Needs PDF Occlusion 2026.12.21 or later in Anki. Update it with Tools > Add-ons > Check for Updates, then restart Anki.";
 
+// The signed-in account, and whether an Anki is signed in to it: decks go to
+// the Anki of the same account, so sending waits until one is.
+let account = null;     // { uid, email, linked }
+async function checkAccount() {
+  if (!user) { account = null; return null; }
+  const me = await api("/v1/me", { user });
+  account = { uid: user.uid, email: me.email || user.email || "", linked: (me.devices || []).length > 0 };
+  return account;
+}
+const UNLINKED = (email) => `${email || "This account"} isn't linked to Anki yet. In Anki, open PDF Occlusion, click Generate, then Sign In and choose this same Google account.`;
+
 function showCreate() {
   const sent = ed.doc.sent, btn = $("w-send");
+  const acct = user && account?.uid === user.uid ? account : null;
+  if (user && !acct) checkAccount().then(() => { if (openPop?.id === "w-pop-create") showCreate(); }, () => {});
   btn.disabled = false;
+  $("w-switch").classList.toggle("hidden", !user);
   if (!user) btn.innerHTML = `${G_ICON}Sign In to Send to Anki`;
+  else if (!acct) { btn.textContent = "Checking Your Account…"; btn.disabled = true; }
+  else if (!acct.linked) btn.textContent = "Send to Anki";
   else if (sent?.status === "waiting" && !sent.dirty) { btn.textContent = "Waiting for Anki"; btn.disabled = true; }
   else if (sent?.status === "waiting") btn.textContent = "Send Changes";
   else btn.textContent = "Send to Anki";
-  $("w-create-status").textContent = user && sent?.status === "waiting" ? NEEDS_ADDON : "";
+  $("w-create-status").textContent = !acct ? "" : !acct.linked ? UNLINKED(acct.email)
+    : sent?.status === "waiting" ? `${NEEDS_ADDON} Signed in as ${acct.email}.` : `Signed in as ${acct.email}`;
+  $("w-create-status").classList.toggle("warn", !!acct && !acct.linked);
   $("w-create-status").classList.remove("err");
   $("w-download").disabled = false;
   popUnder($("w-pop-create"), $("w-create"), "right");
@@ -2496,13 +2547,33 @@ function contextMenu(sp, cx, cy) {
 
 // ------------------------------------------------------------------ send and download
 
+// "Load failed" (Safari), "Failed to fetch" (Chrome): the request never got an answer
+const OFFLINE = "Couldn't reach PDF Occlusion. Check your internet connection and try again.";
+const plain = (e) => (e instanceof TypeError ? Object.assign(new Error(OFFLINE), { network: true }) : e);
+
+// Safe to repeat (same file, same place), so a dropped connection or a server
+// hiccup is tried again: four tries over about 15 seconds.
+async function retried(fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e0) {
+      const e = plain(e0);
+      const again = e.network || e.status >= 500 || e.status === 429;
+      if (!again || i >= 3) throw e;
+      await new Promise((ok) => setTimeout(ok, 1000 * 2 ** i));
+    }
+  }
+}
+
 async function putFile(id, kind, blob) {
-  const res = await fetch(`${API}/v1/web/decks/${enc(id)}/file/${kind}`, {
-    method: "PUT", body: blob, headers: { authorization: `Bearer ${await user.getIdToken()}`, "content-type": "application/pdf" },
+  const bytes = await bytesOf(blob);
+  return retried(async () => {
+    const res = await fetch(`${API}/v1/web/decks/${enc(id)}/file/${kind}`, {
+      method: "PUT", body: bytes, headers: { authorization: `Bearer ${await user.getIdToken()}`, "content-type": "application/pdf" },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || `Upload failed (${res.status})`); e.status = res.status; throw e; }
+    return data;
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(data.error || `Upload failed (${res.status})`); e.status = res.status; throw e; }
-  return data;
 }
 
 // everything the add-on's session would hold for this deck, in its own format
@@ -2512,10 +2583,13 @@ function deckBody(doc) {
   return { title: doc.title, deck: doc.deck || "Default", boxes: s.boxes, page_modes: doc.pageModes, annotations: s.annotations, cloze_cards: doc.clozeCards || {} };
 }
 
-async function send() {
+async function send(again = false) {
   const status = $("w-create-status"), btn = $("w-send");
   status.classList.remove("err");
   if (!user) { try { await signIn(); } catch (e) { status.textContent = e.message; status.classList.add("err"); } return; }
+  // only to an account an Anki is signed in to (checked fresh each time)
+  try { await checkAccount(); } catch (e) { status.textContent = plain(e).message; status.classList.add("err"); return; }
+  if (!account.linked) { showCreate(); return; }
   saveTitle();
   const doc = ed.doc;
   btn.disabled = true;
@@ -2536,16 +2610,18 @@ async function send() {
       const r = doc.notes ? await putFile(doc.sent.id, "notes", doc.notes) : { status: "waiting" };
       doc.sent.status = r.status;
     } else {
-      await api(`/v1/web/decks/${enc(doc.sent.id)}`, { method: "PUT", user, body });
+      await retried(() => api(`/v1/web/decks/${enc(doc.sent.id)}`, { method: "PUT", user, body }));
     }
     doc.sent.dirty = false;
     save();
     btn.textContent = "Waiting for Anki";
     status.textContent = `Sent. ${NEEDS_ADDON}`;
     syncBar();
-  } catch (e) {
+  } catch (e0) {
+    const e = plain(e0);
     if (e.status === 409 && doc.sent) { doc.sent.status = "in_anki"; save(); syncBar(); draw(); }
-    if (e.status === 404 && doc.sent) { doc.sent = null; save(); }
+    // sent from another account, or cleared on the server: send it afresh, once
+    if (e.status === 404 && doc.sent) { doc.sent = null; save(); if (!again) return send(true); }
     status.textContent = e.message;
     status.classList.add("err");
     btn.disabled = readOnly();
@@ -2696,9 +2772,12 @@ function wire() {
     const f = notes.files[0];
     notes.value = "";
     if (!f || !ed.doc) return;
-    ed.doc.notes = f; ed.doc.notesName = f.name;
-    syncNotesBtn();
-    changed({ boxes: false });
+    const d = ed.doc;
+    pickedPdf(f).then((b) => {
+      d.notes = b; d.notesName = f.name;
+      syncNotesBtn();
+      changed({ boxes: false });
+    }, (e) => toast(e.message));
   });
 
   for (const b of document.querySelectorAll("[data-tool]")) {
@@ -2714,7 +2793,12 @@ function wire() {
   $("w-fit").addEventListener("click", () => { closePops(); fitView(); });
   $("w-fit").querySelector(".w-k").textContent = KEY("Ctrl 0");
   $("w-create").addEventListener("click", () => { if (openPop?.id === "w-pop-create") closePops(); else showCreate(); });
-  $("w-send").addEventListener("click", send);
+  $("w-send").addEventListener("click", () => send());
+  $("w-switch").addEventListener("click", async () => {
+    const status = $("w-create-status");
+    // signing in again is the next click (a sign-in window not opened by a click is blocked)
+    try { await signOut(); account = null; } catch (e) { status.textContent = e.message; status.classList.add("err"); }
+  });
   $("w-download").addEventListener("click", download);
 
   const ta = $("w-editor");

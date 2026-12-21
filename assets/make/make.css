@@ -240,6 +240,9 @@ html.mk-html main.wide { max-width: none; padding: 0; }
 .w-status { color: var(--w-sub); font-size: 12px; text-align: center; }
 .w-status.err { color: #b3445a; }
 .w-status:empty { display: none; }
+.w-status.warn { color: var(--w-text); text-align: left; line-height: 1.4; }
+.w-create-pop .w-textbtn { align-self: center; padding: 2px 6px; border: none; background: transparent; color: var(--w-accent); font-size: 12px; }
+.w-create-pop .w-textbtn:hover { text-decoration: underline; }
 .g-icon { width: 16px; height: 16px; }
 
 /* QInputDialog.getMultiLineText */
