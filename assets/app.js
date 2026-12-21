@@ -107,7 +107,11 @@ export async function deleteSignIn() {
 
 export async function api(path, { method = "GET", body, user } = {}) {
   const headers = { "content-type": "application/json" };
-  if (user) headers.authorization = `Bearer ${await user.getIdToken()}`;
+  if (user) {
+    headers.authorization = `Bearer ${await user.getIdToken()}`;
+    // this browser's visit id (the page beacon's), so the stats know whose browser it is
+    try { const anon = localStorage.getItem("po-anon"); if (anon) headers["x-anon"] = anon; } catch {}
+  }
   const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
