@@ -932,6 +932,7 @@ page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on
      body="""<div class="w" id="w">
 <div class="w-top">
   <div class="w-left">
+    <a class="w-icon w-home" id="w-home" href="/" aria-label="PDF Occlusion Home" title="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""></a>
     <button class="w-icon" id="w-open" type="button" data-icon="open" aria-label="Open PDF"></button>
     <button class="w-icon" id="w-rail-btn" type="button" data-icon="rail" aria-label="Slides"></button>
     <button class="w-title hidden" id="w-title" type="button"><span id="w-title-text"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></button>

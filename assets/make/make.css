@@ -59,6 +59,8 @@ html.mk-html main.wide { max-width: none; padding: 0; }
 }
 .w-icon:hover, .w-icon:active, .w-icon.on { background: var(--w-hover); }
 .w-icon:disabled { color: var(--w-icon-off); background: transparent; cursor: default; }
+.w-home { margin-right: 4px; text-decoration: none; }
+.w-home img { display: block; width: 22px; height: 22px; }
 .w-title {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; margin-left: 4px;
   padding: 5px 10px; border: 1px solid; --bc: var(--w-btn-line); border-radius: 7px; background: var(--w-btn);

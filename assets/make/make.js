@@ -551,7 +551,8 @@ function save() {
   clearTimeout(saveTimer);
   savePending = false;
   const doc = ed.doc;
-  if (doc) idb.put(serialDoc(doc)).then(() => tabs?.postMessage({ id: doc.id, tab: TAB })).catch(() => toast("Couldn't save in this browser."));
+  if (!doc) return Promise.resolve();
+  return idb.put(serialDoc(doc)).then(() => tabs?.postMessage({ id: doc.id, tab: TAB })).catch(() => toast("Couldn't save in this browser."));
 }
 
 // The same PDF open in two tabs: when one saves, the other takes up what it
@@ -2664,6 +2665,14 @@ function wire() {
 
   // the window's buttons never take focus, so the keys keep reaching the slide (NoFocus)
   for (const b of document.querySelectorAll(".w-top button:not(#w-title), .w-float button")) b.addEventListener("mousedown", (e) => e.preventDefault());
+
+  // Home: the last edit is saved before leaving
+  $("w-home").addEventListener("click", (e) => {
+    if (!savePending) return;
+    e.preventDefault();
+    save().finally(() => { location.href = "/"; });
+  });
+  window.addEventListener("pagehide", () => { if (savePending) save(); });
 
   const file = $("w-file");
   $("w-empty-open").addEventListener("click", pickFile);
