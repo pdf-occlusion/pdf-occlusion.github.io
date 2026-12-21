@@ -780,3 +780,8 @@ button.p-reset.armed, button.p-reset.armed:hover:not(:disabled) { color: var(--p
   .is-play .q-card { padding: 1.1rem 1rem; }
   .is-play .q-buttons { width: 100%; justify-content: space-between; }
 }
+
+/* the Beta tag after PDF Occlusion Web */
+.beta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.68em; font-weight: 600;
+  line-height: 1.5; vertical-align: 0.15em; background: rgba(110, 90, 168, 0.12); color: var(--accent); }
+nav.links a[aria-current] .beta { background: rgba(255, 255, 255, 0.22); color: #fff; }

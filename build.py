@@ -34,7 +34,7 @@ HEAD = """<!doctype html>
 <main>
 """
 
-NAV = [("Make Cards", "/make/", "make"), ("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
+NAV = [('PDF Occlusion Web <span class="beta">Beta</span>', "/make/", "make"), ("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
 
 # Page views and clicks, for the owner's statistics: a random id kept in this
 # browser, the page's path and where the visitor came from. No query string,
@@ -305,12 +305,19 @@ page("account/index.html", "Account", "Your credits, plan and linked Anki instal
   <div class="h-top-right">
     <span class="h-who" id="who"></span>
     <span class="h-rule"></span>
+    <a class="h-link" href="/make/">PDF Occlusion Web</a>
     <a class="h-link" href="/quiz/">Quizzes</a>
     <button class="h-link" id="top-sign-out" type="button">Sign Out</button>
   </div>
 </div>
 <div class="h-content">
   <div class="h-desk">
+    <div class="h-card">
+      <div class="h-row">
+        <div class="h-left"><div class="h-name">PDF Occlusion Web <span class="beta">Beta</span></div></div>
+        <div class="h-actions"><a class="h-btn" href="/make/">Open</a></div>
+      </div>
+    </div>
     <div class="h-card hidden" id="signed-out">
       <div class="h-row">
         <div class="h-left"><div class="h-name">Sign In to See Your Credits and Plan</div></div>
@@ -505,6 +512,7 @@ QUIZ_HOME = f"""<div class="home-only qh-wrap">
     <span class="h-who" id="h-who"></span>
     <span class="h-rule"></span>
     <button class="h-link" id="h-history-btn" type="button" aria-expanded="false">History</button>
+    <a class="h-link" href="/make/">PDF Occlusion Web</a>
     <a class="h-link" href="/account/">Account</a>
     <button class="h-link" id="h-sign-out" type="button">Sign Out</button>
   </div>
@@ -817,7 +825,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
     <li><b>Submitted content.</b> When you use Generate to make boxes, cards or a quiz, the add-on transmits the text of every page of the PDF, a few page images to identify the document, images of the pages you select and the text found on them, the settings and instructions you choose, and any notes you attach ("Submitted Content"). To make them, the Service first works out what the document is and what each page teaches; those notes are part of Submitted Content.</li>
     <li><b>Usage records.</b> For each use of Generate we record the document name, the number of pages, the date and the credits consumed.</li>
     <li><b>Quizzes.</b> When you make a quiz, we keep its questions, answers and explanations, with the document name, in your account so you can take it later on any device. A quiz may also keep images of the lecture slides used in its questions. If you share a quiz, anyone with its link can view it until you change the link. Your answers to a quiz are kept in your browser and, when you are signed in, saved to your account so your progress follows you across devices.</li>
-    <li><b>Decks made on this website.</b> PDFs you open in Make Cards, and the boxes you draw on them, stay in your browser. When you choose Send to Anki, the PDF, any notes PDF you attach, the boxes, the title and the deck name are uploaded to your account so the add-on can make the cards. They are deleted from our servers as soon as the add-on has made the cards, or after 30 days if it never does; the title and the number of cards are kept for another 30 days so the website can show that the deck reached Anki. Download Deck makes the deck file in your browser and sends nothing.</li>
+    <li><b>Decks made on this website.</b> PDFs you open in PDF Occlusion Web, and the boxes you draw on them, stay in your browser. When you choose Send to Anki, the PDF, any notes PDF you attach, the boxes, the title and the deck name are uploaded to your account so the add-on can make the cards. They are deleted from our servers as soon as the add-on has made the cards, or after 30 days if it never does; the title and the number of cards are kept for another 30 days so the website can show that the deck reached Anki. Download Deck makes the deck file in your browser and sends nothing.</li>
     <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer.</li>
     <li><b>Usage statistics.</b> The add-on reports which of its buttons and features are used, page and card counts, how many PDF Occlusion cards you review each day, errors, and its own, Anki's and your operating system's versions, tagged with the one-way computer fingerprint described above and, when you are signed in, your account. It does not report page images, file names, card text or anything you type. You can turn this off with the <code>usage_stats</code> setting in the add-on's config. This website records the pages you view, the links and buttons you click, whether signing in and linking worked, and the site that referred you, tagged with a random identifier stored in your browser.</li>
     <li><b>Payment information.</b> Payments are processed by a third-party payment processor. We do not receive or store full payment card numbers. We retain the customer and transaction identifiers needed to provide what you purchased.</li>
@@ -918,7 +926,7 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
 # ------------------------------------------------------------------ make cards
 # The browser editor (assets/make/make.js): box a PDF on any device, then send
 # it to Anki through the add-on or download a deck file.
-page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any computer and send the cards to Anki.", app=True,
+page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on your iPad, phone or any computer and send them to Anki.", app=True,
      css="make/make.css",
      script='<script type="module" src="/assets/make/make.js?v=MAKEVER"></script>',
      body="""<div class="w" id="w">

@@ -2329,7 +2329,7 @@ function closeDoc() {
   $("w-rail").textContent = "";
   $("w-empty").classList.remove("hidden");
   $("w-textbar").classList.add("hidden");
-  document.title = "Make Cards";
+  document.title = "PDF Occlusion Web (Beta)";
   history.replaceState(null, "", location.pathname);
   for (const fn of slideHooks) fn();
   syncBar();
@@ -2783,6 +2783,8 @@ function wire() {
 
 wire();
 // the add-on's hover cards on the top bar and the stage's controls (hover.js)
+// the beta notice and feedback form (beta.js)
+import("/assets/make/beta.js").then((m) => m.install(editor)).catch(() => {});
 if (window.matchMedia("(hover: hover)").matches) import("/assets/make/hover.js").then((m) => m.installAll?.()).catch(() => {});
 syncBar();
 watchUser(async (u) => {
