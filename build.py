@@ -94,7 +94,7 @@ def version(name):
     return hashlib.sha1(open(os.path.join(HERE, "assets", name), "rb").read()).hexdigest()[:8]
 
 
-def page(path, title, desc, body, script="", wide=False, index=True, app=False):
+def page(path, title, desc, body, script="", wide=False, index=True, app=False, css=""):
     body = body.replace("{G_ICON}", G_ICON)
     url = SITE + "/" + path.removesuffix("index.html")
     if index:
@@ -105,6 +105,8 @@ def page(path, title, desc, body, script="", wide=False, index=True, app=False):
         head = head.replace("<main>", '<main class="wide">')
     if app:
         head = head.replace('<html lang="en">', '<html lang="en" class="is-home">').replace("<body>", '<body class="qh">')
+    if css:
+        head = head.replace("</head>", f'<link rel="stylesheet" href="/assets/{css}?v={version(css)}">\n</head>').replace('class="is-home"', 'class="is-home mk-html"')
     script = script.replace("JSVER", version("quiz.js")).replace("HOMEVER", version("home.js")).replace("MAKEVER", version("make/make.js"))
     html = head + body + FOOT.format(script=(script + "\n" + BEACON).strip())
     out = os.path.join(HERE, path)
@@ -912,86 +914,101 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
 # The browser editor (assets/make/make.js): box a PDF on any device, then send
 # it to Anki through the add-on or download a deck file.
 page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any computer and send the cards to Anki.", app=True,
+     css="make/make.css",
      script='<script type="module" src="/assets/make/make.js?v=MAKEVER"></script>',
-     body=f"""<div class="qh-wrap mk">
-<div id="mk-home">
-<div class="h-top">
-  <div class="h-top-left">
-    <a class="h-back" href="/">&larr; PDF Occlusion</a>
-    <div class="h-title">Make Cards</div>
+     body="""<div class="w" id="w">
+<div class="w-top">
+  <div class="w-left">
+    <button class="w-icon" id="w-open" type="button" data-icon="open" aria-label="Open PDF" title="Open PDF"></button>
+    <button class="w-icon" id="w-rail-btn" type="button" data-icon="rail" aria-label="Slides" title="Slides"></button>
+    <button class="w-title hidden" id="w-title" type="button"><span id="w-title-text"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></button>
   </div>
-  <div class="h-top-right">
-    <span class="h-who" id="mk-who"></span>
-    <span class="h-rule"></span>
-    <a class="h-link" href="/quiz/">Quizzes</a>
-    <a class="h-link" href="/account/">Account</a>
+  <div class="w-seg" role="group" aria-label="Tools">
+    <button class="w-segbtn" type="button" data-tool="draw" data-icon="draw" aria-label="Draw" title="Draw (D)"></button>
+    <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select" title="Select (V)"></button>
+    <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect" title="Detect (F)"></button>
   </div>
-</div>
-<div class="h-content">
-  <div class="h-desk">
-    <div class="h-card">
-      <div class="h-row">
-        <div class="h-left"><div class="h-name">New Deck</div></div>
-        <div class="h-actions"><button class="h-btn" id="mk-open" type="button">Open PDF</button></div>
-      </div>
-    </div>
-    <div class="h-card hidden" id="mk-out">
-      <div class="h-row">
-        <div class="h-left"><div class="h-name">Sign In to Send Cards to Anki</div></div>
-        <div class="h-actions"><button class="h-btn" id="mk-sign-in" type="button">{{G_ICON}}Sign In with Google</button></div>
-      </div>
-    </div>
-    <div class="h-card hidden" id="mk-decks">
-      <div class="h-row"><div class="h-left"><div class="h-name">Your Decks</div></div></div>
-      <div class="h-list" id="mk-list"></div>
-    </div>
+  <div class="w-right">
+    <button class="w-zoom" id="w-zoom" type="button" title="Zoom">100%</button>
+    <button class="w-create" id="w-create" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="4.5" width="12" height="9" rx="1.6"/><path d="M4.5 9v7.9c0 .9.7 1.6 1.6 1.6H15"/></svg><span id="w-create-text">Create</span><span class="w-badge hidden" id="w-badge"></span></button>
   </div>
 </div>
-<input type="file" id="mk-file" accept="application/pdf,.pdf" hidden>
-</div>
-
-<div id="mk-edit" class="mk-edit hidden">
-  <div class="mk-top">
-    <button class="mk-icon" id="mk-back" type="button" aria-label="Back to your decks"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="mk-titlebtn" id="mk-title-btn" type="button" aria-label="Title, deck and notes"><span id="mk-title"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="mk-spacer"></span>
-    <button class="mk-icon" id="mk-undo" type="button" aria-label="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 4 8.5 7.5 12M4.5 8.5h7a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="mk-create" id="mk-create" type="button"><span id="mk-create-label">Create</span><span class="mk-badge hidden" id="mk-badge"></span></button>
-  </div>
-  <div class="mk-stage" id="mk-stage">
-    <div class="mk-page" id="mk-page"><canvas id="mk-canvas"></canvas><svg id="mk-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
-  </div>
-  <div class="mk-bottom">
-    <button class="mk-icon" id="mk-prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="mk-pages" id="mk-pages"></span>
-    <button class="mk-icon" id="mk-next" type="button" aria-label="Next slide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="mk-spacer"></span>
-    <button class="mk-tool" id="mk-group" type="button">Group</button>
-    <button class="mk-tool" id="mk-delete" type="button">Delete</button>
+<div class="w-body">
+  <div class="w-rail hidden" id="w-rail" aria-label="Slides"></div>
+  <div class="w-stage" id="w-stage">
+    <div class="w-page hidden" id="w-page"><canvas id="w-canvas"></canvas><svg id="w-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="w-empty" id="w-empty"><button class="w-primary" id="w-empty-open" type="button">Open PDF</button></div>
+    <div class="w-float w-modes w-seg hidden" id="w-modes" role="group" aria-label="This slide's cards">
+      <button class="w-segbtn" type="button" data-mode="ao" aria-label="Hide All, Show One" title="Hide All, Show One"></button>
+      <button class="w-segbtn" type="button" data-mode="oa" aria-label="Hide One" title="Hide One"></button>
+    </div>
+    <div class="w-float w-tools-low w-seg hidden" id="w-tools-low" role="group" aria-label="Tools">
+      <button class="w-segbtn" type="button" data-tool="draw" data-icon="draw" aria-label="Draw"></button>
+      <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select"></button>
+      <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect"></button>
+    </div>
+    <div class="w-float w-pager hidden" id="w-pager">
+      <button class="w-icon" id="w-prev" type="button" data-icon="prev" aria-label="Previous slide"></button>
+      <span class="w-pages" id="w-pages"></span>
+      <button class="w-icon" id="w-next" type="button" data-icon="next" aria-label="Next slide"></button>
+    </div>
   </div>
 </div>
 
-<div class="mk-scrim hidden" id="mk-scrim"></div>
-<div class="mk-sheet hidden" id="mk-sheet" role="dialog" aria-modal="true" aria-labelledby="mk-sheet-title">
-  <div class="mk-sheet-head"><div class="mk-sheet-title" id="mk-sheet-title"></div><button class="mk-icon" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-  <div class="mk-sheet-sub" id="mk-sheet-deck"></div>
-  <button class="h-btn mk-wide" id="mk-send" type="button">Send to Anki</button>
-  <button class="h-btn outline mk-wide" id="mk-download" type="button">Download Deck</button>
-  <div class="mk-msg" id="mk-sheet-msg" role="status"></div>
+<div class="w-pop hidden" id="w-pop-open" data-for="w-open">
+  <div class="w-menu">
+    <button class="w-item" id="w-open-pdf" type="button"><span>Open PDF</span><span class="w-k">Ctrl O</span></button>
+    <div class="w-sep"></div>
+    <div class="w-head" id="w-recent-head">Recent</div>
+    <div class="w-menu" id="w-recent"></div>
+    <div class="w-sep"></div>
+    <button class="w-item" id="w-remove" type="button">Remove This PDF</button>
+  </div>
 </div>
-<div class="mk-sheet hidden" id="mk-info" role="dialog" aria-modal="true" aria-labelledby="mk-info-title">
-  <form id="mk-info-form">
-    <div class="mk-sheet-head"><div class="mk-sheet-title" id="mk-info-title">Deck</div><button class="mk-icon" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-    <label class="mk-field"><span>Title</span><input id="mk-f-title" type="text" maxlength="120" autocomplete="off"></label>
-    <label class="mk-field"><span>Deck</span><input id="mk-f-deck" type="text" maxlength="300" autocomplete="off" placeholder="Default" autocapitalize="words"></label>
-    <div class="mk-field"><span>Notes PDF</span><div class="mk-notes"><span id="mk-f-notes"></span><button class="h-small" id="mk-notes-pick" type="button">Choose</button><button class="h-small" id="mk-notes-remove" type="button">Remove</button></div></div>
-    <input type="file" id="mk-notes-file" accept="application/pdf,.pdf" hidden>
-    <button class="h-btn mk-wide" type="submit">Done</button>
-  </form>
+<form class="w-pop hidden" id="w-pop-title" data-for="w-title" autocomplete="off">
+  <div class="w-form">
+    <label for="w-f-title">Lecture</label><input id="w-f-title" type="text" maxlength="120" enterkeyhint="done">
+    <label for="w-f-deck">Deck</label><input id="w-f-deck" type="text" maxlength="300" list="w-decks" placeholder="Default" autocapitalize="words" enterkeyhint="done">
+    <label>Notes PDF</label><button class="w-notes" id="w-notes-btn" type="button"><span id="w-notes-name">Choose</span><svg viewBox="0 0 8 5" aria-hidden="true"><path d="M0.5 0.5L4 4L7.5 0.5" fill="none" stroke="#3a3a3c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <datalist id="w-decks"></datalist>
+  <button type="submit" hidden></button>
+</form>
+<div class="w-pop hidden" id="w-pop-notes">
+  <div class="w-menu">
+    <button class="w-item" id="w-notes-choose" type="button">Choose</button>
+    <button class="w-item" id="w-notes-remove" type="button">Remove</button>
+  </div>
 </div>
-<div class="mk-flash hidden" id="mk-flash" role="status"></div>
+<div class="w-pop hidden" id="w-pop-zoom" data-for="w-zoom">
+  <div class="w-zoompop"><input id="w-zoom-slider" type="range" min="25" max="400" step="1" aria-label="Zoom"></div>
+  <div class="w-sep"></div>
+  <button class="w-item" id="w-fit" type="button"><span>Fit</span><span class="w-k">Ctrl 0</span></button>
+</div>
+<div class="w-pop hidden" id="w-pop-create" data-for="w-create">
+  <div class="w-create-pop">
+    <button class="w-primary" id="w-send" type="button">Send to Anki</button>
+    <button class="w-secondary" id="w-download" type="button">Download Deck</button>
+    <div class="w-status" id="w-create-status" role="status"></div>
+  </div>
+</div>
+<div class="w-pop hidden" id="w-pop-context">
+  <div class="w-menu">
+    <button class="w-item" id="w-c-group" type="button"><span>Group</span><span class="w-k">G</span></button>
+    <button class="w-item" id="w-c-ungroup" type="button"><span>Ungroup</span><span class="w-k">U</span></button>
+    <div class="w-sep"></div>
+    <button class="w-item" id="w-c-copy" type="button"><span>Copy</span><span class="w-k">Ctrl C</span></button>
+    <button class="w-item" id="w-c-paste" type="button"><span>Paste</span><span class="w-k">Ctrl V</span></button>
+    <div class="w-sep"></div>
+    <button class="w-item" id="w-c-delete" type="button"><span>Delete</span><span class="w-k">Del</span></button>
+  </div>
+</div>
+<div class="w-toast hidden" id="w-toast" role="status"></div>
+<input type="file" id="w-file" accept="application/pdf,.pdf" hidden>
+<input type="file" id="w-notes-file" accept="application/pdf,.pdf" hidden>
 </div>
 """)
+
 
 
 # ------------------------------------------------------------------ search engines

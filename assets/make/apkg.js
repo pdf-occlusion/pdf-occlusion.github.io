@@ -65,10 +65,18 @@ export function cardCount(boxesByPage) {
   return n;
 }
 
-// Question and answer masks for one card ("Hide All, Show One").
-export function masks(W, H, active, all) {
+// Question and answer masks for one card, as the add-on draws them.
+// "ao" (Hide All, Show One): the others stay covered on both sides.
+// "oa" (Hide One): only the tested one is covered; the others show as
+// faint outlines on the front and the back is the bare slide.
+export function masks(W, H, active, all, mode = "ao") {
   const rest = all.filter((b) => !active.includes(b));
   const others = regions(0, rest).map((r) => r.boxes);
+  if (mode === "oa") {
+    const q = others.map((r) => regionShapes(r, MASK, 0.15, MASK, 0.5, 2));
+    q.push(regionShapes(active, MASK, 1, HI_STROKE, 1, 3));
+    return { q: svg(W, H, q), a: svg(W, H, []) };
+  }
   const q = others.map((r) => regionShapes(r, MASK, 1));
   q.push(regionShapes(active, HI, 1, HI_STROKE, 1, 3));
   const a = others.map((r) => regionShapes(r, MASK, 1));
@@ -132,7 +140,7 @@ async function stableId(text) {
 
 /**
  * doc: {id, title, deck, pageCount}
- * pages: [{index, width, height, png: Uint8Array, boxes}]  (only pages with boxes)
+ * pages: [{index, width, height, png: Uint8Array, boxes, mode}]  (only pages with boxes; mode "ao" or "oa")
  * libs: {SQL (initialised sql.js), zipSync (fflate)}
  * Returns {bytes: Uint8Array, cards}
  */
@@ -178,7 +186,7 @@ export async function buildApkg(doc, pages, { SQL, zipSync }) {
     const slide = await addMedia(page.png, ".png");
     const header = `${doc.title ? doc.title + " · " : ""}Slide ${page.index + 1}/${doc.pageCount}`;
     for (const r of regions(page.index, page.boxes)) {
-      const { q, a } = masks(W, H, r.boxes, page.boxes);
+      const { q, a } = masks(W, H, r.boxes, page.boxes, page.mode === "oa" ? "oa" : "ao");
       const qName = await addMedia(enc.encode(q), ".svg");
       const aName = await addMedia(enc.encode(a), ".svg");
       const note = r.boxes.find((b) => b.note)?.note || "";
