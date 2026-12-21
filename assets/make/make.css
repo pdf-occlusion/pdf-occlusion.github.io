@@ -76,6 +76,17 @@ html.mk-html main.wide { max-width: none; padding: 0; }
 }
 .w-create:disabled .w-badge { display: none; }
 
+/* the add-on's Generate button: accent tint, accent border and text */
+.w-generate {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 16px; border: 1px solid; --bc: var(--w-accent);
+  border-radius: 7px; background: #efebf8; color: #5b4796; font-weight: 600;
+}
+.w-generate svg.i { width: 18px; height: 18px; }
+.w-generate:hover { background: #e5dff4; }
+.w-generate:active { background: #d9d1ee; }
+.w-generate:disabled { background: var(--w-off-bg); --bc: var(--w-off-bg); color: var(--w-off-fg); cursor: default; }
+@media (max-width: 760px) { .w-generate { padding: 0 10px; } }
+
 /* ---- rail + stage */
 .w-body { flex: 1 1 auto; display: flex; min-height: 0; }
 .w-rail {

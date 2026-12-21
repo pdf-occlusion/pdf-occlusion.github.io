@@ -106,7 +106,10 @@ async function renderPage(pdf, index, canvas, scale = SCALE) {
 const ICONS = {
   draw: '<rect x="4" y="6" width="16" height="12" rx="1.5"/>',
   select: '<path d="M6 4l11 7-5 1.2L9.5 18z"/>',
+  text: '<path d="M6 6h12M12 6v13"/>',
   detect: '<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><path d="M8 12h8"/>',
+  cloze: '<path d="M9 5c-2 0-3 1-3 3v2c0 1-1 2-2 2 1 0 2 1 2 2v2c0 2 1 3 3 3M15 5c2 0 3 1 3 3v2c0 1 1 2 2 2-1 0-2 1-2 2v2c0 2-1 3-3 3"/>',
+  auto: '<rect x="3.5" y="5" width="7" height="4" rx="1"/><rect x="13.5" y="5" width="7" height="4" rx="1"/><rect x="3.5" y="11" width="7" height="4" rx="1"/><rect x="13.5" y="11" width="7" height="4" rx="1"/><path d="M5 18.5h14"/>',
   open: '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>',
   caret: '<path d="M8 10l4 4 4-4"/>',
   rail: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14"/>',
@@ -142,6 +145,9 @@ const ed = {
   token: 0,
 };
 const readOnly = () => ed.doc?.sent?.status === "in_anki";
+// occlusion cards plus the Cloze panel's text cards (doc.clozeCards: {page: [card]}, the add-on's cloze_cards)
+const clozeCount = (doc) => Object.values(doc?.clozeCards || {}).reduce((n, list) => n + list.length, 0);
+const totalCards = (doc) => (doc ? cardCount(doc.boxes) + clozeCount(doc) : 0);
 const boxesHere = () => ed.doc.boxes[String(ed.page)] || [];
 const STATUS = { uploading: "Not Sent", waiting: "Waiting for Anki", in_anki: "In Anki" };
 function statusOf(doc) {
@@ -218,6 +224,8 @@ async function openDoc(id) {
   if (!doc) return;
   if (ed.pdf) { closePdf(ed.pdf); ed.pdf = null; }
   doc.pageModes ||= {};
+  doc.annotations ||= {};
+  doc.clozeCards ||= {};
   if (doc.nextGroup === undefined) doc.nextGroup = 0;
   ed.doc = doc;
   ed.undo = []; ed.redo = []; ed.sel.clear(); ed.detect = false;
@@ -793,7 +801,7 @@ function setMode(m) {
 
 function syncBar() {
   const doc = ed.doc, ro = readOnly();
-  const n = doc ? cardCount(doc.boxes) : 0;
+  const n = totalCards(doc);
   $("w-title").classList.toggle("hidden", !doc);
   $("w-title-text").textContent = doc ? (doc.title || doc.name) : "";
   $("w-rail-btn").disabled = !doc;
@@ -803,6 +811,8 @@ function syncBar() {
     b.classList.toggle("on", !!doc && !ro && (t === "detect" ? ed.detect : !ed.detect && ed.tool === t));
   }
   $("w-zoom").disabled = !doc;
+  $("w-generate").disabled = !doc || ro;
+  for (const b of document.querySelectorAll("[data-cloze]")) b.disabled = !doc || ro;
   if (!doc) $("w-zoom").textContent = "100%";
   const create = $("w-create");
   create.disabled = !doc || !n || ro;
@@ -1080,6 +1090,39 @@ async function download() {
   btn.disabled = false;
 }
 
+// ------------------------------------------------------------------ Cloze and Generate (cloze.js, generate.js)
+
+// What those modules reach the editor through. They keep to this and to
+// their own markup; everything else here is the editor's.
+export const editor = {
+  get doc() { return ed.doc; },
+  get pdf() { return ed.pdf; },
+  get page() { return ed.page; },        // 0-based slide on show
+  get size() { return ed.size; },        // [w, h] of that slide in px at SCALE
+  get user() { return user; },
+  get readOnly() { return readOnly(); },
+  SCALE, api, API, signIn,
+  goTo,                                  // goTo(i) shows slide i
+  renderPage: (i, canvas, scale = SCALE) => renderPage(ed.pdf, i, canvas, scale),
+  remember,                              // call before a change, so Ctrl Z undoes it
+  changed,                               // call after a change to doc (saves, recounts, repaints the thumb)
+  redraw: () => { draw(); for (let i = 0; i < (ed.doc?.pageCount || 0); i++) paintThumb(i); syncBar(); },
+  refit: () => { if (ed.doc && ed.size[0]) { if (ed.fitted) fitView(); else place(); } },
+  toast,
+  stage: () => $("w-stage"),
+};
+
+const panels = {};
+async function openPanel(name) {
+  if (!ed.doc) return;
+  closePops();
+  try {
+    panels[name] ||= await import(`/assets/make/${name}.js?v=${document.querySelector('script[src*="make.js"]').src.split("v=")[1] || ""}`);
+    panels[name].toggle(editor);
+  } catch (e) { toast(e.message || "Couldn't open that."); }
+  syncBar();
+}
+
 // ------------------------------------------------------------------ wiring
 
 function wire() {
@@ -1120,6 +1163,8 @@ function wire() {
   for (const b of document.querySelectorAll("[data-tool]")) {
     b.addEventListener("click", () => (b.dataset.tool === "detect" ? armDetect() : setTool(b.dataset.tool)));
   }
+  for (const b of document.querySelectorAll("[data-cloze]")) b.addEventListener("click", () => openPanel("cloze"));
+  $("w-generate").addEventListener("click", () => openPanel("generate"));
   for (const b of document.querySelectorAll("[data-mode]")) b.addEventListener("click", () => setMode(b.dataset.mode));
   $("w-prev").addEventListener("click", () => goTo(ed.page - 1));
   $("w-next").addEventListener("click", () => goTo(ed.page + 1));
@@ -1175,6 +1220,7 @@ function wire() {
     else if (k === "d") setTool("draw");
     else if (k === "v") setTool("select");
     else if (k === "f") armDetect();
+    else if (k === "t") setTool("text");
     else if (k === "g") group();
     else if (k === "u") ungroup();
     else if (e.key.startsWith("Arrow") && ed.sel.size) {

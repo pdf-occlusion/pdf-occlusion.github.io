@@ -926,10 +926,13 @@ page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any comp
   <div class="w-seg" role="group" aria-label="Tools">
     <button class="w-segbtn" type="button" data-tool="draw" data-icon="draw" aria-label="Draw" title="Draw (D)"></button>
     <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select" title="Select (V)"></button>
+    <button class="w-segbtn" type="button" data-tool="text" data-icon="text" aria-label="Text" title="Text (T)"></button>
     <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect" title="Detect (F)"></button>
+    <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze" title="Cloze (Ctrl Shift V)"></button>
   </div>
   <div class="w-right">
     <button class="w-zoom" id="w-zoom" type="button" title="Zoom">100%</button>
+    <button class="w-generate" id="w-generate" type="button" data-icon="auto">Generate</button>
     <button class="w-create" id="w-create" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="4.5" width="12" height="9" rx="1.6"/><path d="M4.5 9v7.9c0 .9.7 1.6 1.6 1.6H15"/></svg><span id="w-create-text">Create</span><span class="w-badge hidden" id="w-badge"></span></button>
   </div>
 </div>
@@ -945,7 +948,9 @@ page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any comp
     <div class="w-float w-tools-low w-seg hidden" id="w-tools-low" role="group" aria-label="Tools">
       <button class="w-segbtn" type="button" data-tool="draw" data-icon="draw" aria-label="Draw"></button>
       <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select"></button>
+      <button class="w-segbtn" type="button" data-tool="text" data-icon="text" aria-label="Text"></button>
       <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect"></button>
+      <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze"></button>
     </div>
     <div class="w-float w-pager hidden" id="w-pager">
       <button class="w-icon" id="w-prev" type="button" data-icon="prev" aria-label="Previous slide"></button>
@@ -1003,6 +1008,8 @@ page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any comp
     <button class="w-item" id="w-c-delete" type="button"><span>Delete</span><span class="w-k w-key">Del</span></button>
   </div>
 </div>
+<!-- cloze.js and generate.js put their panels and dialogs here -->
+<div id="w-panels"></div>
 <div class="w-toast hidden" id="w-toast" role="status"></div>
 <input type="file" id="w-file" accept="application/pdf,.pdf" hidden>
 <input type="file" id="w-notes-file" accept="application/pdf,.pdf" hidden>
