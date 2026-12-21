@@ -780,3 +780,98 @@ button.p-reset.armed, button.p-reset.armed:hover:not(:disabled) { color: var(--p
   .is-play .q-card { padding: 1.1rem 1rem; }
   .is-play .q-buttons { width: 100%; justify-content: space-between; }
 }
+
+/* ---------------------------------------------------------------- make cards
+   The browser editor (make/). Home uses the app layout above; editing fills
+   the window: top bar, the slide, bottom bar. */
+.mk-item { cursor: pointer; }
+.mk-chip { padding: 1px 8px; border-radius: 999px; background: rgba(110, 90, 168, 0.12); color: var(--accent); }
+.mk-chip.done { background: rgba(63, 125, 92, 0.14); color: var(--green); }
+
+body.mk-editing { overflow: hidden; overscroll-behavior: none; }
+body.mk-editing footer { display: none; }
+.mk-edit {
+  position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  height: 100vh; height: 100dvh; background: #dcd7e6;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.mk-top, .mk-bottom {
+  display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; padding: 0.5rem 0.75rem;
+  background: var(--h-card); border-color: var(--h-line); border-style: solid; border-width: 0;
+}
+.mk-top { border-bottom-width: 1px; }
+.mk-bottom { border-top-width: 1px; padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+.mk-spacer { flex: 1 1 auto; }
+.mk button { font: inherit; line-height: normal; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mk-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 38px; height: 38px;
+  border: 1px solid var(--h-line); border-radius: 50%; background: var(--h-field); color: var(--accent);
+  transition: border-color 0.15s, background 0.15s;
+}
+.mk-icon svg { flex: 0 0 18px; width: 18px; height: 18px; }
+.mk-icon:hover:not(:disabled) { border-color: var(--accent); }
+.mk-icon:disabled, .mk-tool:disabled { color: #a3a1ab; border-color: #d9d7de; background: transparent; cursor: default; }
+.mk-titlebtn {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; max-width: 55vw; height: 38px; padding: 0 0.75rem;
+  border: 1px solid var(--h-line); border-radius: 8px; background: var(--h-field); color: var(--ink); font-size: 0.95rem;
+}
+.mk-titlebtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-titlebtn svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--accent); }
+.mk-create {
+  display: inline-flex; align-items: center; gap: 0.5rem; height: 38px; padding: 0 1.1rem; border: none; border-radius: 8px;
+  background: var(--accent); color: #fff; font-size: 0.95rem; transition: background 0.15s;
+}
+.mk-create:hover:not(:disabled) { background: var(--accent-hi); }
+.mk-create:disabled { background: #c9c7cf; color: #f4f3f6; cursor: default; }
+.mk-badge { min-width: 22px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); font-size: 0.8rem; text-align: center; }
+.mk-tool {
+  height: 38px; padding: 0 1rem; border: 1px solid var(--h-line); border-radius: 8px; background: var(--h-field);
+  color: var(--accent); font-size: 0.9rem; transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.mk-tool:hover:not(:disabled) { border-color: var(--accent); }
+.mk-tool.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mk-pages { min-width: 4.5em; text-align: center; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.mk-stage { position: relative; flex: 1 1 auto; overflow: hidden; touch-action: none; cursor: crosshair; }
+.mk-edit.ro .mk-stage { cursor: default; }
+.mk-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 4px 18px rgba(40, 30, 70, 0.18); background: #fff; }
+.mk-page canvas, .mk-page svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mk-box.draft { fill: rgba(110, 90, 168, 0.22); stroke: var(--accent); }
+.mk-handle { fill: #fff; stroke: var(--accent); }
+
+.mk-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(20, 17, 26, 0.28); }
+.mk-sheet {
+  position: fixed; z-index: 31; left: 50%; bottom: 0; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 0.6rem; width: min(440px, 100%);
+  padding: 1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom)); background: var(--h-card);
+  border: 1px solid var(--h-line); border-bottom: none; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 30px rgba(40, 30, 70, 0.18);
+}
+.mk-sheet form { display: flex; flex-direction: column; gap: 0.6rem; }
+@media (min-width: 700px) {
+  .mk-sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-bottom: 1px solid var(--h-line); border-radius: 14px; }
+}
+.mk-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.mk-sheet-title { font-size: 1.1rem; color: var(--ink); }
+.mk-sheet-sub { margin-top: -0.4rem; font-size: 0.86rem; color: var(--muted); overflow-wrap: anywhere; }
+.qh .mk-wide { width: 100%; height: 44px; font-size: 0.95rem; }
+.mk-msg { min-height: 1.2em; font-size: 0.86rem; color: var(--red); }
+.mk-msg:empty { display: none; }
+.mk-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.86rem; color: var(--muted); }
+.mk-field input {
+  height: 42px; padding: 0 0.7rem; border: 1px solid var(--h-line); border-radius: 8px; background: var(--h-field);
+  color: var(--ink); font: inherit; font-size: 16px;   /* 16px keeps iOS from zooming in on focus */
+}
+.mk-field input:focus { outline: none; border-color: var(--accent); }
+.mk-field input:disabled { color: var(--muted); }
+.mk-notes { display: flex; align-items: center; gap: 0.5rem; min-height: 42px; color: var(--ink); font-size: 0.92rem; }
+.mk-notes span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-flash {
+  position: fixed; z-index: 40; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: min(420px, 90vw); padding: 0.55rem 1rem; border-radius: 10px; background: #2b2533; color: #f3effa; font-size: 0.9rem; text-align: center;
+}
+@media (max-width: 520px) {
+  .mk-top, .mk-bottom { gap: 0.35rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+  .mk-tool { padding: 0 0.75rem; }
+  .mk-titlebtn { max-width: 42vw; }
+}

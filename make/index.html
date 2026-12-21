@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" class="is-home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make Cards</title>
+<meta name="description" content="Box a PDF on your iPad, phone or any computer and send the cards to Anki.">
+<meta property="og:title" content="PDF Occlusion for Anki">
+<meta property="og:description" content="An Anki add-on that turns lecture PDFs into flashcards and quizzes.">
+<meta property="og:image" content="https://pdf-occlusion.com/assets/og.png">
+<meta property="og:url" content="https://pdf-occlusion.com/make/">
+<link rel="canonical" href="https://pdf-occlusion.com/make/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=d922e404">
+</head>
+<body class="qh">
+<main class="wide">
+<div class="qh-wrap mk">
+<div id="mk-home">
+<div class="h-top">
+  <div class="h-top-left">
+    <a class="h-back" href="/">&larr; PDF Occlusion</a>
+    <div class="h-title">Make Cards</div>
+  </div>
+  <div class="h-top-right">
+    <span class="h-who" id="mk-who"></span>
+    <span class="h-rule"></span>
+    <a class="h-link" href="/quiz/">Quizzes</a>
+    <a class="h-link" href="/account/">Account</a>
+  </div>
+</div>
+<div class="h-content">
+  <div class="h-desk">
+    <div class="h-card">
+      <div class="h-row">
+        <div class="h-left"><div class="h-name">New Deck</div></div>
+        <div class="h-actions"><button class="h-btn" id="mk-open" type="button">Open PDF</button></div>
+      </div>
+    </div>
+    <div class="h-card hidden" id="mk-out">
+      <div class="h-row">
+        <div class="h-left"><div class="h-name">Sign In to Send Cards to Anki</div></div>
+        <div class="h-actions"><button class="h-btn" id="mk-sign-in" type="button"><svg class="g-icon" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>Sign In with Google</button></div>
+      </div>
+    </div>
+    <div class="h-card hidden" id="mk-decks">
+      <div class="h-row"><div class="h-left"><div class="h-name">Your Decks</div></div></div>
+      <div class="h-list" id="mk-list"></div>
+    </div>
+  </div>
+</div>
+<input type="file" id="mk-file" accept="application/pdf,.pdf" hidden>
+</div>
+
+<div id="mk-edit" class="mk-edit hidden">
+  <div class="mk-top">
+    <button class="mk-icon" id="mk-back" type="button" aria-label="Back to your decks"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="mk-titlebtn" id="mk-title-btn" type="button" aria-label="Title, deck and notes"><span id="mk-title"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="mk-spacer"></span>
+    <button class="mk-icon" id="mk-undo" type="button" aria-label="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 4 8.5 7.5 12M4.5 8.5h7a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="mk-create" id="mk-create" type="button"><span id="mk-create-label">Create</span><span class="mk-badge hidden" id="mk-badge"></span></button>
+  </div>
+  <div class="mk-stage" id="mk-stage">
+    <div class="mk-page" id="mk-page"><canvas id="mk-canvas"></canvas><svg id="mk-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  </div>
+  <div class="mk-bottom">
+    <button class="mk-icon" id="mk-prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="mk-pages" id="mk-pages"></span>
+    <button class="mk-icon" id="mk-next" type="button" aria-label="Next slide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="mk-spacer"></span>
+    <button class="mk-tool" id="mk-group" type="button">Group</button>
+    <button class="mk-tool" id="mk-delete" type="button">Delete</button>
+  </div>
+</div>
+
+<div class="mk-scrim hidden" id="mk-scrim"></div>
+<div class="mk-sheet hidden" id="mk-sheet" role="dialog" aria-modal="true" aria-labelledby="mk-sheet-title">
+  <div class="mk-sheet-head"><div class="mk-sheet-title" id="mk-sheet-title"></div><button class="mk-icon" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div class="mk-sheet-sub" id="mk-sheet-deck"></div>
+  <button class="h-btn mk-wide" id="mk-send" type="button">Send to Anki</button>
+  <button class="h-btn outline mk-wide" id="mk-download" type="button">Download Deck</button>
+  <div class="mk-msg" id="mk-sheet-msg" role="status"></div>
+</div>
+<div class="mk-sheet hidden" id="mk-info" role="dialog" aria-modal="true" aria-labelledby="mk-info-title">
+  <form id="mk-info-form">
+    <div class="mk-sheet-head"><div class="mk-sheet-title" id="mk-info-title">Deck</div><button class="mk-icon" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <label class="mk-field"><span>Title</span><input id="mk-f-title" type="text" maxlength="120" autocomplete="off"></label>
+    <label class="mk-field"><span>Deck</span><input id="mk-f-deck" type="text" maxlength="300" autocomplete="off" placeholder="Default" autocapitalize="words"></label>
+    <div class="mk-field"><span>Notes PDF</span><div class="mk-notes"><span id="mk-f-notes"></span><button class="h-small" id="mk-notes-pick" type="button">Choose</button><button class="h-small" id="mk-notes-remove" type="button">Remove</button></div></div>
+    <input type="file" id="mk-notes-file" accept="application/pdf,.pdf" hidden>
+    <button class="h-btn mk-wide" type="submit">Done</button>
+  </form>
+</div>
+<div class="mk-flash hidden" id="mk-flash" role="status"></div>
+</div>
+</main>
+<footer>
+  <nav aria-label="Footer">
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+    <a href="mailto:support@pdf-occlusion.com">Help</a>
+  </nav>
+</footer>
+<script type="module" src="/assets/make/make.js?v=ce366d58"></script>
+<script>
+(function () {
+  try {
+    var k = "po-anon", id = localStorage.getItem(k);
+    if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem(k, id); }
+    var api = "https://pdf-occlusion-api.pdf-occlusion.workers.dev/v1/events";
+    var send = function (name, props) {
+      try { navigator.sendBeacon(api, new Blob([JSON.stringify({ anon: id, events: [{ name: name, at: Date.now(), props: props }] })], { type: "text/plain" })); } catch (e) {}
+    };
+    window.poTrack = send;
+    var ref = document.referrer ? new URL(document.referrer).hostname : "";
+    var utm = new URLSearchParams(location.search).get("utm_source") || "";
+    send("page_view", { path: location.pathname, ref: ref === location.hostname ? "" : ref, utm: utm.slice(0, 40) });
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a, button");
+      if (a) send("click", { window: "web", page: location.pathname, button: (a.textContent || a.getAttribute("aria-label") || "").trim().slice(0, 60), href: (a.getAttribute("href") || "").split("?")[0] });
+    }, true);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

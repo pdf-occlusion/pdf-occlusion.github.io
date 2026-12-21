@@ -34,7 +34,7 @@ HEAD = """<!doctype html>
 <main>
 """
 
-NAV = [("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
+NAV = [("Make Cards", "/make/", "make"), ("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
 
 # Page views and clicks, for the owner's statistics: a random id kept in this
 # browser, the page's path and where the visitor came from. No query string,
@@ -105,7 +105,7 @@ def page(path, title, desc, body, script="", wide=False, index=True, app=False):
         head = head.replace("<main>", '<main class="wide">')
     if app:
         head = head.replace('<html lang="en">', '<html lang="en" class="is-home">').replace("<body>", '<body class="qh">')
-    script = script.replace("JSVER", version("quiz.js")).replace("HOMEVER", version("home.js"))
+    script = script.replace("JSVER", version("quiz.js")).replace("HOMEVER", version("home.js")).replace("MAKEVER", version("make/make.js"))
     html = head + body + FOOT.format(script=(script + "\n" + BEACON).strip())
     out = os.path.join(HERE, path)
     os.makedirs(os.path.dirname(out) or HERE, exist_ok=True)
@@ -799,7 +799,7 @@ addEventListener("pagehide", leave);
 page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion.",
      body=top("Privacy Policy") + f"""
 <div class="prose">
-  <p class="muted center" style="margin-top:14px">Effective November 21, 2026</p>
+  <p class="muted center" style="margin-top:14px">Effective December 21, 2026</p>
 
   <h2>1. Scope</h2>
   <p>This Privacy Policy describes how PDF Occlusion ("we", "us" or "our") collects, uses and discloses information in connection with this website, the PDF Occlusion add-on and the Generate service (together, the "Service"). By using the Service you acknowledge the practices described in this policy.</p>
@@ -810,8 +810,9 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
     <li><b>Submitted content.</b> When you use Generate to make boxes, cards or a quiz, the add-on transmits the text of every page of the PDF, a few page images to identify the document, images of the pages you select and the text found on them, the settings and instructions you choose, and any notes you attach ("Submitted Content"). To make them, the Service first works out what the document is and what each page teaches; those notes are part of Submitted Content.</li>
     <li><b>Usage records.</b> For each use of Generate we record the document name, the number of pages, the date and the credits consumed.</li>
     <li><b>Quizzes.</b> When you make a quiz, we keep its questions, answers and explanations, with the document name, in your account so you can take it later on any device. A quiz may also keep images of the lecture slides used in its questions. If you share a quiz, anyone with its link can view it until you change the link. Your answers to a quiz are kept in your browser and, when you are signed in, saved to your account so your progress follows you across devices.</li>
+    <li><b>Decks made on this website.</b> PDFs you open in Make Cards, and the boxes you draw on them, stay in your browser. When you choose Send to Anki, the PDF, any notes PDF you attach, the boxes, the title and the deck name are uploaded to your account so the add-on can make the cards. They are deleted from our servers as soon as the add-on has made the cards, or after 30 days if it never does; the title and the number of cards are kept for another 30 days so the website can show that the deck reached Anki. Download Deck makes the deck file in your browser and sends nothing.</li>
     <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer.</li>
-    <li><b>Usage statistics.</b> The add-on reports which of its buttons and features are used, page and card counts, errors, and its own, Anki's and your operating system's versions, tagged with the one-way computer fingerprint described above and, when you are signed in, your account. It does not report page images, file names, card text or anything you type. You can turn this off with the <code>usage_stats</code> setting in the add-on's config. This website records the pages you view, the links and buttons you click, whether signing in and linking worked, and the site that referred you, tagged with a random identifier stored in your browser.</li>
+    <li><b>Usage statistics.</b> The add-on reports which of its buttons and features are used, page and card counts, how many PDF Occlusion cards you review each day, errors, and its own, Anki's and your operating system's versions, tagged with the one-way computer fingerprint described above and, when you are signed in, your account. It does not report page images, file names, card text or anything you type. You can turn this off with the <code>usage_stats</code> setting in the add-on's config. This website records the pages you view, the links and buttons you click, whether signing in and linking worked, and the site that referred you, tagged with a random identifier stored in your browser.</li>
     <li><b>Payment information.</b> Payments are processed by a third-party payment processor. We do not receive or store full payment card numbers. We retain the customer and transaction identifiers needed to provide what you purchased.</li>
   </ul>
 
@@ -825,7 +826,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
   <p>We do not sell or rent personal information. We disclose information only (a) to service providers that host, authenticate, process payments or otherwise perform services on our behalf, subject to obligations of confidentiality; (b) where required by law, regulation, legal process or governmental request; (c) to protect the rights, property or safety of the Service, its users or others; (d) in connection with a merger, acquisition or sale of assets; or (e) with your consent.</p>
 
   <h2>6. Retention</h2>
-  <p>Account information, usage records, quizzes and quiz progress are retained for as long as your account is active. When you delete your account, they are deleted, except where retention is required by law or by our payment processor.</p>
+  <p>Decks sent from this website are retained as described in section 2. Account information, usage records, quizzes and quiz progress are retained for as long as your account is active. When you delete your account, they are deleted, except where retention is required by law or by our payment processor.</p>
 
   <h2>7. Security</h2>
   <p>We use reasonable administrative, technical and organizational measures to protect information. No method of transmission or storage is completely secure, and we cannot guarantee absolute security.</p>
@@ -903,6 +904,92 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
 
   <h2>17. Contact</h2>
   <p>Questions about these Terms may be submitted to <a href="{HELP}">support@pdf-occlusion.com</a>.</p>
+</div>
+""")
+
+
+# ------------------------------------------------------------------ make cards
+# The browser editor (assets/make/make.js): box a PDF on any device, then send
+# it to Anki through the add-on or download a deck file.
+page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any computer and send the cards to Anki.", app=True,
+     script='<script type="module" src="/assets/make/make.js?v=MAKEVER"></script>',
+     body=f"""<div class="qh-wrap mk">
+<div id="mk-home">
+<div class="h-top">
+  <div class="h-top-left">
+    <a class="h-back" href="/">&larr; PDF Occlusion</a>
+    <div class="h-title">Make Cards</div>
+  </div>
+  <div class="h-top-right">
+    <span class="h-who" id="mk-who"></span>
+    <span class="h-rule"></span>
+    <a class="h-link" href="/quiz/">Quizzes</a>
+    <a class="h-link" href="/account/">Account</a>
+  </div>
+</div>
+<div class="h-content">
+  <div class="h-desk">
+    <div class="h-card">
+      <div class="h-row">
+        <div class="h-left"><div class="h-name">New Deck</div></div>
+        <div class="h-actions"><button class="h-btn" id="mk-open" type="button">Open PDF</button></div>
+      </div>
+    </div>
+    <div class="h-card hidden" id="mk-out">
+      <div class="h-row">
+        <div class="h-left"><div class="h-name">Sign In to Send Cards to Anki</div></div>
+        <div class="h-actions"><button class="h-btn" id="mk-sign-in" type="button">{{G_ICON}}Sign In with Google</button></div>
+      </div>
+    </div>
+    <div class="h-card hidden" id="mk-decks">
+      <div class="h-row"><div class="h-left"><div class="h-name">Your Decks</div></div></div>
+      <div class="h-list" id="mk-list"></div>
+    </div>
+  </div>
+</div>
+<input type="file" id="mk-file" accept="application/pdf,.pdf" hidden>
+</div>
+
+<div id="mk-edit" class="mk-edit hidden">
+  <div class="mk-top">
+    <button class="mk-icon" id="mk-back" type="button" aria-label="Back to your decks"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="mk-titlebtn" id="mk-title-btn" type="button" aria-label="Title, deck and notes"><span id="mk-title"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="mk-spacer"></span>
+    <button class="mk-icon" id="mk-undo" type="button" aria-label="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 4 8.5 7.5 12M4.5 8.5h7a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="mk-create" id="mk-create" type="button"><span id="mk-create-label">Create</span><span class="mk-badge hidden" id="mk-badge"></span></button>
+  </div>
+  <div class="mk-stage" id="mk-stage">
+    <div class="mk-page" id="mk-page"><canvas id="mk-canvas"></canvas><svg id="mk-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  </div>
+  <div class="mk-bottom">
+    <button class="mk-icon" id="mk-prev" type="button" aria-label="Previous slide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="mk-pages" id="mk-pages"></span>
+    <button class="mk-icon" id="mk-next" type="button" aria-label="Next slide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="mk-spacer"></span>
+    <button class="mk-tool" id="mk-group" type="button">Group</button>
+    <button class="mk-tool" id="mk-delete" type="button">Delete</button>
+  </div>
+</div>
+
+<div class="mk-scrim hidden" id="mk-scrim"></div>
+<div class="mk-sheet hidden" id="mk-sheet" role="dialog" aria-modal="true" aria-labelledby="mk-sheet-title">
+  <div class="mk-sheet-head"><div class="mk-sheet-title" id="mk-sheet-title"></div><button class="mk-icon" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div class="mk-sheet-sub" id="mk-sheet-deck"></div>
+  <button class="h-btn mk-wide" id="mk-send" type="button">Send to Anki</button>
+  <button class="h-btn outline mk-wide" id="mk-download" type="button">Download Deck</button>
+  <div class="mk-msg" id="mk-sheet-msg" role="status"></div>
+</div>
+<div class="mk-sheet hidden" id="mk-info" role="dialog" aria-modal="true" aria-labelledby="mk-info-title">
+  <form id="mk-info-form">
+    <div class="mk-sheet-head"><div class="mk-sheet-title" id="mk-info-title">Deck</div><button class="mk-icon" type="button" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <label class="mk-field"><span>Title</span><input id="mk-f-title" type="text" maxlength="120" autocomplete="off"></label>
+    <label class="mk-field"><span>Deck</span><input id="mk-f-deck" type="text" maxlength="300" autocomplete="off" placeholder="Default" autocapitalize="words"></label>
+    <div class="mk-field"><span>Notes PDF</span><div class="mk-notes"><span id="mk-f-notes"></span><button class="h-small" id="mk-notes-pick" type="button">Choose</button><button class="h-small" id="mk-notes-remove" type="button">Remove</button></div></div>
+    <input type="file" id="mk-notes-file" accept="application/pdf,.pdf" hidden>
+    <button class="h-btn mk-wide" type="submit">Done</button>
+  </form>
+</div>
+<div class="mk-flash hidden" id="mk-flash" role="status"></div>
 </div>
 """)
 
