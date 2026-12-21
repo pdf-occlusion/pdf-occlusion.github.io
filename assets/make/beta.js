@@ -49,7 +49,7 @@ function el(html) {
 function showNote() {
   if (document.querySelector(".bt-note")) return;
   const note = el(`<div class="bt-note" role="status">
-    <span>PDF Occlusion Web is in <b>beta</b>. Please leave feedback.</span>
+    <span>PDF Occlusion Web is in <b>beta</b>.</span>
     <button class="w-primary bt-small" type="button">Leave Feedback</button>
     <button class="w-icon bt-x" type="button" aria-label="Close">${X}</button>
   </div>`);
