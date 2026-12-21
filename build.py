@@ -932,19 +932,19 @@ page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on
      body="""<div class="w" id="w">
 <div class="w-top">
   <div class="w-left">
-    <button class="w-icon" id="w-open" type="button" data-icon="open" aria-label="Open PDF" title="Open PDF"></button>
-    <button class="w-icon" id="w-rail-btn" type="button" data-icon="rail" aria-label="Slides" title="Slides"></button>
+    <button class="w-icon" id="w-open" type="button" data-icon="open" aria-label="Open PDF"></button>
+    <button class="w-icon" id="w-rail-btn" type="button" data-icon="rail" aria-label="Slides"></button>
     <button class="w-title hidden" id="w-title" type="button"><span id="w-title-text"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg></button>
   </div>
   <div class="w-seg" role="group" aria-label="Tools">
-    <button class="w-segbtn" type="button" data-tool="draw" data-icon="draw" aria-label="Draw" title="Draw (D)"></button>
-    <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select" title="Select (V)"></button>
-    <button class="w-segbtn" type="button" data-tool="text" data-icon="text" aria-label="Text" title="Text (T)"></button>
-    <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect" title="Detect (F)"></button>
-    <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze" title="Cloze (Ctrl+Shift+V)"></button>
+    <button class="w-segbtn" type="button" data-tool="draw" data-icon="draw" aria-label="Draw"></button>
+    <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select"></button>
+    <button class="w-segbtn" type="button" data-tool="text" data-icon="text" aria-label="Text"></button>
+    <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect"></button>
+    <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze"></button>
   </div>
   <div class="w-right">
-    <button class="w-zoom" id="w-zoom" type="button" title="Zoom">100%</button>
+    <button class="w-zoom" id="w-zoom" type="button">100%</button>
     <button class="w-generate" id="w-generate" type="button" data-icon="auto">Generate</button>
     <button class="w-create" id="w-create" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="4.5" width="12" height="9" rx="1.6"/><path d="M4.5 9v7.9c0 .9.7 1.6 1.6 1.6H15"/></svg><span id="w-create-text">Create</span><span class="w-badge hidden" id="w-badge"></span></button>
   </div>
@@ -955,8 +955,8 @@ page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on
     <div class="w-page hidden" id="w-page"><canvas id="w-canvas"></canvas><canvas id="w-annot"></canvas><svg id="w-svg" xmlns="http://www.w3.org/2000/svg"></svg><textarea class="w-editor hidden" id="w-editor" spellcheck="false" autocapitalize="sentences" aria-label="Text"></textarea><div class="w-textbar hidden" id="w-textbar"></div></div>
     <div class="w-empty" id="w-empty"><button class="w-primary" id="w-empty-open" type="button">Open PDF</button></div>
     <div class="w-float w-modes w-seg hidden" id="w-modes" role="group" aria-label="This slide's cards">
-      <button class="w-segbtn" type="button" data-mode="ao" aria-label="Hide All" title="Hide All"></button>
-      <button class="w-segbtn" type="button" data-mode="oa" aria-label="Hide One" title="Hide One"></button>
+      <button class="w-segbtn" type="button" data-mode="ao" aria-label="Hide All"></button>
+      <button class="w-segbtn" type="button" data-mode="oa" aria-label="Hide One"></button>
     </div>
     <div class="w-float w-tools-low w-seg hidden" id="w-tools-low" role="group" aria-label="Tools">
       <button class="w-segbtn" type="button" data-tool="draw" data-icon="draw" aria-label="Draw"></button>
