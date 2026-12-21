@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=6df8b0a2">
-<link rel="stylesheet" href="/assets/make/make.css?v=3cc42b12">
+<link rel="stylesheet" href="/assets/make/make.css?v=aea5a68b">
 </head>
 <body class="qh">
 <main class="wide">
@@ -32,7 +32,7 @@
     <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select" title="Select (V)"></button>
     <button class="w-segbtn" type="button" data-tool="text" data-icon="text" aria-label="Text" title="Text (T)"></button>
     <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect" title="Detect (F)"></button>
-    <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze" title="Cloze (Ctrl Shift V)"></button>
+    <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze" title="Cloze (Ctrl+Shift+V)"></button>
   </div>
   <div class="w-right">
     <button class="w-zoom" id="w-zoom" type="button" title="Zoom">100%</button>
@@ -43,10 +43,10 @@
 <div class="w-body">
   <div class="w-rail hidden" id="w-rail" aria-label="Slides"></div>
   <div class="w-stage" id="w-stage">
-    <div class="w-page hidden" id="w-page"><canvas id="w-canvas"></canvas><svg id="w-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="w-page hidden" id="w-page"><canvas id="w-canvas"></canvas><canvas id="w-annot"></canvas><svg id="w-svg" xmlns="http://www.w3.org/2000/svg"></svg><textarea class="w-editor hidden" id="w-editor" spellcheck="false" autocapitalize="sentences" aria-label="Text"></textarea><div class="w-textbar hidden" id="w-textbar"></div></div>
     <div class="w-empty" id="w-empty"><button class="w-primary" id="w-empty-open" type="button">Open PDF</button></div>
     <div class="w-float w-modes w-seg hidden" id="w-modes" role="group" aria-label="This slide's cards">
-      <button class="w-segbtn" type="button" data-mode="ao" aria-label="Hide All, Show One" title="Hide All, Show One"></button>
+      <button class="w-segbtn" type="button" data-mode="ao" aria-label="Hide All" title="Hide All"></button>
       <button class="w-segbtn" type="button" data-mode="oa" aria-label="Hide One" title="Hide One"></button>
     </div>
     <div class="w-float w-tools-low w-seg hidden" id="w-tools-low" role="group" aria-label="Tools">
@@ -64,35 +64,21 @@
   </div>
 </div>
 
-<div class="w-pop hidden" id="w-pop-open" data-for="w-open">
-  <div class="w-menu">
-    <button class="w-item" id="w-open-pdf" type="button"><span>Open PDF</span><span class="w-k w-key">Ctrl O</span></button>
-    <div class="w-sep"></div>
-    <div class="w-head" id="w-recent-head">Recent</div>
-    <div class="w-menu" id="w-recent"></div>
-    <div class="w-sep"></div>
-    <button class="w-item" id="w-remove" type="button">Remove This PDF</button>
-  </div>
-</div>
+<div class="w-pop hidden" id="w-pop-open" data-for="w-open"><div class="w-menu" id="w-open-menu"></div></div>
 <form class="w-pop hidden" id="w-pop-title" data-for="w-title" autocomplete="off">
   <div class="w-form">
-    <label for="w-f-title">Lecture</label><input id="w-f-title" type="text" maxlength="120" enterkeyhint="done">
-    <label for="w-f-deck">Deck</label><input id="w-f-deck" type="text" maxlength="300" list="w-decks" placeholder="Default" autocapitalize="words" enterkeyhint="done">
-    <label>Notes PDF</label><button class="w-notes" id="w-notes-btn" type="button"><span id="w-notes-name">Choose</span><svg viewBox="0 0 8 5" aria-hidden="true"><path d="M0.5 0.5L4 4L7.5 0.5" fill="none" stroke="#3a3a3c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <label for="w-f-title">Lecture</label><input id="w-f-title" type="text" maxlength="120" placeholder="Lecture" enterkeyhint="done">
+    <label for="w-f-deck">Deck</label><div class="w-combo"><input id="w-f-deck" type="text" maxlength="300" placeholder="Default" autocapitalize="words" enterkeyhint="done"><button class="w-combo-btn" id="w-deck-caret" type="button" aria-label="Decks"><svg viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3"/></svg></button></div>
+    <label>Notes PDF</label><button class="w-notes" id="w-notes-btn" type="button"><span id="w-notes-name">Choose</span><svg viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3"/></svg></button>
   </div>
-  <datalist id="w-decks"></datalist>
   <button type="submit" hidden></button>
 </form>
-<div class="w-pop hidden" id="w-pop-notes">
-  <div class="w-menu">
-    <button class="w-item" id="w-notes-choose" type="button">Choose</button>
-    <button class="w-item" id="w-notes-remove" type="button">Remove</button>
-  </div>
-</div>
+<div class="w-pop w-sub hidden" id="w-pop-notes"><div class="w-menu" id="w-notes-menu"></div></div>
+<div class="w-pop w-sub hidden" id="w-pop-decks"><div class="w-menu w-scroll" id="w-decks-menu"></div></div>
 <div class="w-pop hidden" id="w-pop-zoom" data-for="w-zoom">
   <div class="w-zoompop"><input id="w-zoom-slider" type="range" min="25" max="400" step="1" aria-label="Zoom"></div>
   <div class="w-sep"></div>
-  <button class="w-item" id="w-fit" type="button"><span>Fit</span><span class="w-k w-key">Ctrl 0</span></button>
+  <button class="w-item" id="w-fit" type="button"><span>Fit</span><span class="w-k w-key"></span></button>
 </div>
 <div class="w-pop hidden" id="w-pop-create" data-for="w-create">
   <div class="w-create-pop">
@@ -101,15 +87,14 @@
     <div class="w-status" id="w-create-status" role="status"></div>
   </div>
 </div>
-<div class="w-pop hidden" id="w-pop-context">
-  <div class="w-menu">
-    <button class="w-item" id="w-c-group" type="button"><span>Group</span><span class="w-k w-key">G</span></button>
-    <button class="w-item" id="w-c-ungroup" type="button"><span>Ungroup</span><span class="w-k w-key">U</span></button>
-    <div class="w-sep"></div>
-    <button class="w-item" id="w-c-copy" type="button"><span>Copy</span><span class="w-k w-key">Ctrl C</span></button>
-    <button class="w-item" id="w-c-paste" type="button"><span>Paste</span><span class="w-k w-key">Ctrl V</span></button>
-    <div class="w-sep"></div>
-    <button class="w-item" id="w-c-delete" type="button"><span>Delete</span><span class="w-k w-key">Del</span></button>
+<div class="w-pop hidden" id="w-pop-context"><div class="w-menu" id="w-context-menu"></div></div>
+<div class="w-pop w-sub hidden" id="w-pop-sub"><div class="w-menu" id="w-sub-menu"></div></div>
+<div class="w-modal hidden" id="w-note-dlg" role="dialog" aria-modal="true" aria-labelledby="w-note-title">
+  <div class="w-dlg">
+    <div class="w-dlg-title" id="w-note-title">Note</div>
+    <label class="w-dlg-label" for="w-note-text">Shown under the answer:</label>
+    <textarea id="w-note-text" rows="6"></textarea>
+    <div class="w-dlg-btns"><button class="w-secondary" id="w-note-cancel" type="button">Cancel</button><button class="w-primary" id="w-note-ok" type="button">OK</button></div>
   </div>
 </div>
 <!-- cloze.js and generate.js put their panels and dialogs here -->
@@ -126,7 +111,7 @@
     <a href="mailto:support@pdf-occlusion.com">Help</a>
   </nav>
 </footer>
-<script type="module" src="/assets/make/make.js?v=c3db6eb7"></script>
+<script type="module" src="/assets/make/make.js?v=5bce496c"></script>
 <script>
 (function () {
   try {
