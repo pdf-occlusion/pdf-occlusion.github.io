@@ -926,7 +926,7 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
 # ------------------------------------------------------------------ make cards
 # The browser editor (assets/make/make.js): box a PDF on any device, then send
 # it to Anki through the add-on or download a deck file.
-page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on your iPad, phone or any computer and send them to Anki.", app=True,
+page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on a tablet, a phone or any computer and send them to Anki.", app=True,
      css="make/make.css",
      script='<script type="module" src="/assets/make/make.js?v=MAKEVER"></script>',
      body="""<div class="w" id="w">
