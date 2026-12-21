@@ -84,9 +84,9 @@ async function readPage(pdf, index, scale) {
       if (sameLine && !prev.endsWs && !/^\s/.test(str) && gap > -0.5 * em && gap <= Math.max(prev.lastW, first) / 4) {
         // carries straight on: the same word
       } else if (!sameLine && /[A-Za-z][-\u00ad]$/.test(cur[0]) && /^[A-Za-z]/.test(str)) {
-        // a word broken over two lines with a hyphen is one word, the hyphen marked U+FFFE (pdfium)
-        cur[0] = cur[0].slice(0, -1) + "\ufffe";
-        text = text.replace(/\s*$/, "").slice(0, -1) + "\ufffe";
+        // a word broken over two lines with a hyphen is one word, without the hyphen (as the add-on reads it)
+        cur[0] = cur[0].slice(0, -1);
+        text = text.replace(/\s*$/, "").slice(0, -1);
       } else {
         flush();
         if (!sameLine) text += "\r\n";

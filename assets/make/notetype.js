@@ -166,7 +166,7 @@ export const NOTETYPE = {
   "originalStockKind": 1
  },
  "cloze": {
-  "name": "Cloze",
+  "name": "PDF Occlusion Cloze",
   "type": 1,
   "sortf": 0,
   "tmpls": [

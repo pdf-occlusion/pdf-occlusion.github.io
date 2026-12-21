@@ -523,6 +523,7 @@ function changed({ boxes = true } = {}) {
   ed.doc.updatedAt = Date.now();
   if (boxes && ed.doc.sent?.status === "waiting") ed.doc.sent.dirty = true;
   clearTimeout(saveTimer);
+  savePending = true;
   saveTimer = setTimeout(save, 400);
   syncBar();
   paintThumb(ed.page);
@@ -537,7 +538,41 @@ function serialDoc(doc) {
 }
 function save() {
   clearTimeout(saveTimer);
-  if (ed.doc) idb.put(serialDoc(ed.doc)).catch(() => toast("Couldn't save in this browser."));
+  savePending = false;
+  const doc = ed.doc;
+  if (doc) idb.put(serialDoc(doc)).then(() => tabs?.postMessage({ id: doc.id, tab: TAB })).catch(() => toast("Couldn't save in this browser."));
+}
+
+// The same PDF open in two tabs: when one saves, the other takes up what it
+// saved (keeping its own slide and view), so neither overwrites the other.
+const TAB = Math.random().toString(36).slice(2);
+const tabs = typeof BroadcastChannel === "function" ? new BroadcastChannel("po-make") : null;
+let savePending = false;
+tabs?.addEventListener("message", ({ data }) => {
+  if (data?.tab !== TAB && ed.doc && data.id === ed.doc.id) takeUpSaved(data.id, 0);
+});
+async function takeUpSaved(id, tries) {
+  if (!ed.doc || ed.doc.id !== id) return;
+  // mid-gesture, mid-typing or with a change of its own still to save: wait,
+  // and if this tab saves first the other one takes up its change instead
+  if (gesture || ed.editing || savePending) {
+    if (tries < 20) setTimeout(() => takeUpSaved(id, tries + 1), 500);
+    return;
+  }
+  const doc = await idb.get(id);
+  if (!ed.doc || ed.doc.id !== id) return;
+  if (!doc) { closeDoc(); return; }
+  doc.pageModes ||= {};
+  doc.annotations ||= {};
+  doc.clozeCards ||= {};
+  doc.lastPage = ed.doc.lastPage;
+  ed.doc = doc;
+  document.title = doc.title || doc.name;
+  showPage();
+  for (let i = 0; i < doc.pageCount; i++) paintThumb(i);
+  for (const fn of slideHooks) fn();
+  draw();
+  syncBar();
 }
 
 // ------------------------------------------------------------------ undo (per slide, as the canvas keeps it)

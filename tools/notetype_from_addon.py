@@ -4,7 +4,7 @@ writes.
 
 The note types are taken from a scratch collection the add-on itself sets up:
 ensure_note_type() for PDF Occlusion, and cloze_note_type() (Anki's stock
-Cloze) for cloze cards, exactly as Create All Cards finds them. Mask colours,
+Cloze, named PDF Occlusion Cloze) for cloze cards, as Create All Cards finds them. Mask colours,
 opacity and the default mode are the add-on's config.json defaults.
 
 Run with Anki's Python whenever the add-on's templates change, or Anki's
@@ -39,6 +39,9 @@ try:
     col = Collection(os.path.join(tmp, "collection.anki2"))
     occ = model(cb.ensure_note_type(col, cfg.get("note_type_name", "PDF Occlusion")))
     cloze = model(cb.cloze_note_type(col))
+    # Anki matches imported note types by id, and every collection already has
+    # its own Cloze, so under that name it would arrive as "Cloze+"
+    cloze["name"] = "PDF Occlusion Cloze"
     col.close()
 finally:
     shutil.rmtree(tmp, ignore_errors=True)

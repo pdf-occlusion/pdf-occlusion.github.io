@@ -59,6 +59,7 @@
           <dl class="a-kv">
             <dt>Plan</dt><dd id="plan">None</dd>
             <dt class="hidden" id="month-k">This month</dt><dd class="hidden" id="month"></dd>
+            <dt class="hidden" id="free-k">Free Credits</dt><dd class="hidden" id="free"></dd>
           </dl>
         </div>
       </div>
@@ -162,8 +163,12 @@ async function load() {
   const me = await api("/v1/me", { user });
   const c = credits(me);
   $("who").textContent = me.email || "";
-  $("left").textContent = n(c.left);
-  $("left-note").textContent = c.left === 1 ? "credit remaining" : "credits remaining";
+  // the big number is what works everywhere, Make Cards included; the free
+  // credits only work in the add-on, so they get their own row
+  const anywhere = me.web_credits_left ?? c.left;
+  $("left").textContent = n(anywhere);
+  $("left-note").textContent = anywhere === 1 ? "credit remaining" : "credits remaining";
+  row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on` : "");
   $("plan").textContent = me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "None";
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
   $("upgrade").classList.toggle("hidden", !!me.plan);
