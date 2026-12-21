@@ -2589,6 +2589,7 @@ export const editor = {
   toast,
   stage: () => $("w-stage"),
   onSlide: (fn) => slideHooks.add(fn),   // fn() after the slide on show or the PDF changes
+  panel: (name) => loadPanel(name),       // the cloze or generate module, the one copy openPanel uses
 };
 
 const panels = {};

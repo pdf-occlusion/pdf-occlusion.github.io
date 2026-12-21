@@ -1,0 +1,193 @@
+/* The Cloze panel and its column (cloze.js), the Generate window and its
+   progress (generate.js), and the add-on's message boxes (modal.js).
+   Sizes and colours are the add-on's own: cloze_dialog.py's _QSS and
+   _CHIP_QSS, and AutoOccludeDialog._qss over _window_qss. */
+
+/* ---- the working area: made cards | slide | composer */
+.cz-work { position: relative; flex: 1 1 auto; display: flex; min-width: 0; min-height: 0; background: var(--w-stage); }
+.cz-work > .w-stage { flex: 1 1 auto; }
+
+.cz-colwrap { flex: 0 0 auto; display: flex; padding: 14px 0 14px 14px; min-height: 0; }
+.cz-col { width: 178px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.cz-count { color: rgba(127, 127, 127, 0.95); font-size: 11px; }
+.cz-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch; }
+.cz-chip {
+  flex: 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px;
+  background: rgba(131, 110, 170, 0.11); border: 1px solid rgba(127, 127, 127, 0.2); border-left: 3px solid var(--w-accent); border-radius: 7px;
+  color: var(--w-text); transition: opacity 0s;
+}
+.cz-chip.live { cursor: pointer; }
+.cz-chiptext { width: 156px; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+.cz-chipcount { align-self: flex-end; color: rgba(127, 127, 127, 0.85); font-size: 10px; }
+.cz-ghost { position: fixed; z-index: 70; pointer-events: none; overflow: hidden; margin: 0; }
+
+.cz-side { flex: 0 0 auto; display: flex; flex-direction: column; padding: 12px 12px 0 0; min-height: 0; }
+.cz-panel { box-sizing: border-box; width: 306px; min-height: 0; padding-left: 12px; display: flex; flex-direction: column; gap: 8px; color: var(--w-text); }
+.cz-head { display: flex; align-items: center; gap: 6px; }
+.cz-title { font-size: 14px; font-weight: bold; }
+.cz-slide { margin-left: auto; color: rgba(127, 127, 127, 0.95); font-size: 11px; }
+.cz-text, .cz-extra {
+  box-sizing: border-box; border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 8px; color: var(--w-text); font: inherit;
+  -webkit-user-select: text; user-select: text; outline: none;
+}
+.cz-text { flex: 1 1 auto; min-height: 120px; padding: 8px; font-size: 13px; line-height: 1.35; background: rgba(127, 127, 127, 0.06); resize: none; }
+.cz-extra { height: 30px; padding: 5px 8px; font-size: 13px; background: transparent; }
+.cz-text:focus, .cz-extra:focus { border-color: var(--w-accent); }
+@media (pointer: coarse) { .cz-text, .cz-extra { font-size: 16px; } }
+.cz-hintrow { display: flex; align-items: center; min-height: 16px; }
+.cz-hint { color: rgba(127, 127, 127, 0.95); font-size: 11px; }
+.cz-hint b { font-weight: bold; }
+.cz-grow { flex: 1 1 auto; }
+.w .cz-link { padding: 0 2px; border: none; background: transparent; color: var(--w-accent); font-size: 11px; font-weight: bold; }
+.w .cz-link:hover { color: #9b86c4; }
+.w .cz-link:active { color: #67548c; }
+.cz-wrapbtn { display: none; }
+/* no keyboard on a touch screen: the cloze is made with a button there, and shortcuts are not shown */
+@media (pointer: coarse) and (hover: none) {
+  .cz-hint, .cz-keys { display: none; }
+  .cz-wrapbtn { display: inline; padding-left: 0 !important; }
+}
+.cz-check { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+.cz-check input { margin: 0; accent-color: var(--w-accent); }
+.cz-foot { display: flex; align-items: center; gap: 6px; }
+.cz-status { flex: 1 1 auto; min-width: 0; color: var(--w-accent); font-size: 11px; font-weight: bold; }
+.cz-status.err { color: #c0392b; }
+.w .cz-cancel { padding: 5px 14px; border: 1px solid; --bc: rgba(127, 127, 127, 0.35); border-radius: 6px; background: transparent; }
+.w .cz-cancel:hover { background: var(--w-hover); }
+.w .cz-cancel:active { background: rgba(127, 127, 127, 0.2); }
+.w .cz-add { padding: 6px 16px; border: none; border-radius: 7px; background: var(--w-accent); color: #fff; font-weight: bold; white-space: nowrap; }
+.w .cz-add:hover { background: #75619b; }
+.w .cz-add:active { background: #67548c; }
+
+/* phones: the composer goes under the slide, the made cards in a row above it */
+@media (max-width: 760px) {
+  .cz-work { flex-direction: column; }
+  .cz-work > .w-stage { order: 0; min-height: 120px; }
+  .cz-colwrap { order: 1; padding: 6px 8px 0; }
+  .cz-col { width: auto; flex: 1 1 auto; min-width: 0; }
+  .cz-count { display: none; }
+  .cz-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+  .cz-chip { width: 172px; }
+  .cz-chiptext { width: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cz-side { order: 2; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--w-line); background: var(--w-window); }
+  .cz-panel { width: 100%; padding-left: 0; }
+  .cz-text { flex: 0 0 auto; height: 84px; min-height: 0; }
+}
+
+/* ---- windows and message boxes */
+.cz-shade { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.12); }
+.cz-win {
+  display: flex; flex-direction: column; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px);
+  border: 1px solid var(--w-line); border-radius: 10px; background: var(--w-window); color: var(--w-text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.1); font: 13px/1.3 var(--w-font); overflow: hidden;
+}
+.cz-winbar { position: relative; flex: 0 0 28px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--w-line); }
+.cz-wintitle { font-size: 13px; font-weight: 600; }
+.w .cz-winx, .cz-winx {
+  position: absolute; right: 6px; top: 3px; width: 22px; height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 6px; background: transparent; color: var(--w-icon); cursor: pointer;
+}
+.cz-winx:hover { background: var(--w-hover); }
+.cz-winx svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.cz-winbody { overflow: auto; min-height: 0; }
+.cz-msg { width: 420px; }
+.cz-msgtext { padding: 18px 20px 14px; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
+.cz-msgbtns { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 16px; }
+.cz-msgbtns button { min-width: 72px; }
+
+/* ---- Generate (AutoOccludeDialog) */
+.g-dlg { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 16px; }
+.g-head { display: flex; align-items: flex-start; gap: 10px; }
+.g-side { flex: 0 0 84px; }
+.g-tiles { flex: 1 1 auto; display: flex; justify-content: center; gap: 10px; }
+.cz-win .g-tile {
+  box-sizing: border-box; width: 128px; height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 6px 4px 8px; border: 1px solid var(--w-btn-line); border-radius: 10px; background: var(--w-btn); color: var(--w-text); cursor: pointer; font: inherit;
+}
+.cz-win .g-tile:hover { background: var(--w-btn-hover); }
+.cz-win .g-tile.on { border: 2px solid var(--w-accent); padding: 5px 3px 7px; }
+.g-corner { display: flex; justify-content: flex-end; align-items: flex-start; }
+.g-who { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cz-win .g-acct {
+  width: 26px; height: 26px; padding: 0; border: none; border-radius: 50%; background: var(--w-accent); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: bold 12px/26px var(--w-font); cursor: pointer;
+}
+.g-badge {
+  min-height: 15px; padding: 0 6px; border: 1px solid var(--w-accent); border-radius: 8px; background: var(--w-btn); color: var(--w-accent);
+  font-size: 10px; font-weight: 600; line-height: 15px; white-space: nowrap;
+}
+.cz-win .g-signin { height: 30px; }
+.g-rule { height: 1px; background: var(--w-line); }
+.g-grid { display: grid; grid-template-columns: 92px auto; column-gap: 14px; row-gap: 12px; align-items: center; justify-items: start; }
+.g-more.g-grid { row-gap: 10px; }
+.g-label { justify-self: stretch; color: var(--w-sub); text-align: right; }
+.g-label.g-top { align-self: start; padding-top: 6px; }
+.g-segwrap { display: flex; align-items: center; gap: 12px; }
+.g-segwrap.below { flex-direction: column; align-items: flex-start; gap: 6px; }
+.g-seg { box-sizing: border-box; display: inline-flex; height: 34px; padding: 3px; gap: 2px; border-radius: 8px; background: var(--w-seg); }
+.cz-win .g-segbtn {
+  height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--w-text);
+  font: inherit; cursor: pointer; white-space: nowrap;
+}
+.cz-win .g-segbtn:hover { background: var(--w-hover); }
+.cz-win .g-segbtn.on { background: var(--w-seg-on); border-color: var(--w-seg-on-line); }
+.g-note { max-width: 210px; color: var(--w-sub); }
+.below .g-note { max-width: 474px; }
+.g-countrow { display: flex; align-items: center; gap: 12px; }
+.g-count, .g-custom, .g-select {
+  box-sizing: border-box; border: 1px solid var(--w-btn-line); background: var(--w-btn); color: var(--w-text); font: inherit;
+  -webkit-user-select: text; user-select: text; outline: none;
+}
+.g-count:focus, .g-custom:focus, .g-select:focus { border-color: var(--w-accent); }
+.g-count { width: 72px; height: 32px; padding: 3px 4px; border-radius: 7px; text-align: center; }
+.g-custom { display: block; width: 474px; height: 58px; padding: 4px 6px; border-radius: 7px; resize: none; }
+.g-select {
+  height: 30px; padding: 5px 26px 5px 10px; border-radius: 6px; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background: var(--w-btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M.5.5L4 4 7.5.5' fill='none' stroke='%2386868b' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 8px 5px;
+}
+@media (pointer: coarse) { .g-count, .g-custom, .g-select { font-size: 16px; } }
+.g-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.g-check input { margin: 0; accent-color: var(--w-accent); }
+.g-morerow { padding-left: 106px; margin: -2px 0; }
+.cz-win .g-link { padding: 0; border: none; background: transparent; color: var(--w-accent); font: inherit; cursor: pointer; }
+.g-foot { display: flex; align-items: center; gap: 8px; }
+.g-meter { flex: 1 1 auto; min-width: 220px; min-height: 30px; display: flex; align-items: center; }
+.g-pill {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px;
+  background: rgba(110, 90, 168, 0.149); color: var(--w-accent); font-size: 12px; font-weight: bold; white-space: nowrap;
+}
+.g-pill.short { background: rgba(217, 48, 37, 0.149); color: #d93025; }
+.cz-win .g-topup { height: 30px; }
+.cz-win .g-start { width: 52px; height: 36px; padding: 0; margin-left: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.cz-win .g-start svg { width: 20px; height: 20px; }
+.g-menu { z-index: 90; }
+.cz-win .hidden, .cz-shade .hidden, .cz-work .hidden { display: none !important; }
+
+/* phones and narrow windows: the same window, stacked */
+@media (max-width: 700px) {
+  .g-win { width: calc(100vw - 16px); }
+  .g-dlg { padding: 14px 14px 12px; }
+  .g-side:first-child { display: none; }
+  .g-side { flex: 0 0 auto; }
+  .g-tiles { justify-content: flex-start; gap: 8px; min-width: 0; }
+  .cz-win .g-tile { width: auto; flex: 1 1 0; min-width: 0; height: 88px; }
+  .g-grid { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .g-label { text-align: left; padding-top: 6px; }
+  .g-label:empty { display: none; }
+  .g-label.g-top { padding-top: 6px; }
+  .g-cell { max-width: 100%; }
+  .g-segwrap { flex-wrap: wrap; gap: 6px 12px; }
+  .g-seg { max-width: 100%; overflow-x: auto; }
+  .g-note, .below .g-note { max-width: none; }
+  .g-custom { width: calc(100vw - 46px); }
+  .g-morerow { padding-left: 0; }
+  .g-meter { min-width: 0; }
+}
+
+/* ---- Generate's progress (QProgressDialog) */
+.g-progress { width: 420px; }
+.g-plabel { padding: 18px 20px 12px; text-align: center; }
+.g-bar { height: 6px; margin: 0 20px; border-radius: 3px; background: var(--w-line); overflow: hidden; }
+.g-barfill { height: 100%; width: 0; border-radius: 3px; background: var(--w-accent); transition: width 0.1s linear; }
+.g-pbtns { display: flex; justify-content: flex-end; padding: 14px 20px 16px; }
