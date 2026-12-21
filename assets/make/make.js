@@ -2423,6 +2423,9 @@ function showZoom() {
 }
 function sliderFill() { const s = $("w-zoom-slider"); s.style.setProperty("--p", `${((s.value - s.min) / (s.max - s.min)) * 100}%`); }
 
+// Decks wait on the server until the add-on fetches them, which it does from this release on
+const NEEDS_ADDON = "Needs PDF Occlusion 2026.12.21 or later in Anki. Update it with Tools > Add-ons > Check for Updates, then restart Anki.";
+
 function showCreate() {
   const sent = ed.doc.sent, btn = $("w-send");
   btn.disabled = false;
@@ -2430,7 +2433,7 @@ function showCreate() {
   else if (sent?.status === "waiting" && !sent.dirty) { btn.textContent = "Waiting for Anki"; btn.disabled = true; }
   else if (sent?.status === "waiting") btn.textContent = "Send Changes";
   else btn.textContent = "Send to Anki";
-  $("w-create-status").textContent = "";
+  $("w-create-status").textContent = user && sent?.status === "waiting" ? NEEDS_ADDON : "";
   $("w-create-status").classList.remove("err");
   $("w-download").disabled = false;
   popUnder($("w-pop-create"), $("w-create"), "right");
@@ -2537,7 +2540,7 @@ async function send() {
     doc.sent.dirty = false;
     save();
     btn.textContent = "Waiting for Anki";
-    status.textContent = "Sent";
+    status.textContent = `Sent. ${NEEDS_ADDON}`;
     syncBar();
   } catch (e) {
     if (e.status === 409 && doc.sent) { doc.sent.status = "in_anki"; save(); syncBar(); draw(); }
