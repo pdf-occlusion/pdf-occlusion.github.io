@@ -147,6 +147,7 @@ html.mk-html main.wide { max-width: none; padding: 0; }
 .w-item:disabled { color: var(--w-off-fg); background: transparent; cursor: default; }
 .w-item-name { overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .w-k { color: var(--w-sub); font-size: 12px; }
+@media (pointer: coarse) and (hover: none) { .w-key { display: none; } }
 .w-sep { height: 1px; margin: 5px 4px; background: var(--w-line); }
 .w-head { padding: 6px 10px 2px; color: var(--w-sub); font-size: 12px; }
 .w-zoompop { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 4px; }

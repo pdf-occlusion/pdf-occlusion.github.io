@@ -1190,7 +1190,7 @@ function wire() {
 }
 
 // shortcut labels as the add-on's menus show them on this computer
-if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll(".w-k")) k.textContent = k.textContent.replace("Ctrl ", "\u2318");
+if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll(".w-key")) k.textContent = k.textContent.replace("Ctrl ", "\u2318");
 wire();
 syncBar();
 watchUser(async (u) => {

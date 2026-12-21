@@ -957,7 +957,7 @@ page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any comp
 
 <div class="w-pop hidden" id="w-pop-open" data-for="w-open">
   <div class="w-menu">
-    <button class="w-item" id="w-open-pdf" type="button"><span>Open PDF</span><span class="w-k">Ctrl O</span></button>
+    <button class="w-item" id="w-open-pdf" type="button"><span>Open PDF</span><span class="w-k w-key">Ctrl O</span></button>
     <div class="w-sep"></div>
     <div class="w-head" id="w-recent-head">Recent</div>
     <div class="w-menu" id="w-recent"></div>
@@ -983,7 +983,7 @@ page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any comp
 <div class="w-pop hidden" id="w-pop-zoom" data-for="w-zoom">
   <div class="w-zoompop"><input id="w-zoom-slider" type="range" min="25" max="400" step="1" aria-label="Zoom"></div>
   <div class="w-sep"></div>
-  <button class="w-item" id="w-fit" type="button"><span>Fit</span><span class="w-k">Ctrl 0</span></button>
+  <button class="w-item" id="w-fit" type="button"><span>Fit</span><span class="w-k w-key">Ctrl 0</span></button>
 </div>
 <div class="w-pop hidden" id="w-pop-create" data-for="w-create">
   <div class="w-create-pop">
@@ -994,13 +994,13 @@ page("make/index.html", "Make Cards", "Box a PDF on your iPad, phone or any comp
 </div>
 <div class="w-pop hidden" id="w-pop-context">
   <div class="w-menu">
-    <button class="w-item" id="w-c-group" type="button"><span>Group</span><span class="w-k">G</span></button>
-    <button class="w-item" id="w-c-ungroup" type="button"><span>Ungroup</span><span class="w-k">U</span></button>
+    <button class="w-item" id="w-c-group" type="button"><span>Group</span><span class="w-k w-key">G</span></button>
+    <button class="w-item" id="w-c-ungroup" type="button"><span>Ungroup</span><span class="w-k w-key">U</span></button>
     <div class="w-sep"></div>
-    <button class="w-item" id="w-c-copy" type="button"><span>Copy</span><span class="w-k">Ctrl C</span></button>
-    <button class="w-item" id="w-c-paste" type="button"><span>Paste</span><span class="w-k">Ctrl V</span></button>
+    <button class="w-item" id="w-c-copy" type="button"><span>Copy</span><span class="w-k w-key">Ctrl C</span></button>
+    <button class="w-item" id="w-c-paste" type="button"><span>Paste</span><span class="w-k w-key">Ctrl V</span></button>
     <div class="w-sep"></div>
-    <button class="w-item" id="w-c-delete" type="button"><span>Delete</span><span class="w-k">Del</span></button>
+    <button class="w-item" id="w-c-delete" type="button"><span>Delete</span><span class="w-k w-key">Del</span></button>
   </div>
 </div>
 <div class="w-toast hidden" id="w-toast" role="status"></div>
