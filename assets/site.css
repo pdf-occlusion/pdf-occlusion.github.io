@@ -163,6 +163,10 @@ footer a { color: var(--muted); }
 
 @media (max-width: 520px) {
   main { padding-top: 40px; }
+  /* the main links in two rows: PDF Occlusion Web on its own, the short ones under it */
+  nav.links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 100%; max-width: 330px; border-radius: 22px; }
+  nav.links a { padding: 7px 4px; border-radius: 18px; white-space: nowrap; }
+  nav.links a:first-child { grid-column: 1 / -1; }
   .price-list li { grid-template-columns: 1fr; }
 }
 

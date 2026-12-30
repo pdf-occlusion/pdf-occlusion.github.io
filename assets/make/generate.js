@@ -6,8 +6,9 @@
 // answers placed as ordinary boxes and cloze cards. Nothing reaches Anki
 // until the deck is made.
 //
-// From the website, Generate uses the account's paid credits only: free
-// credits are counted per computer, and a browser has no computer to count.
+// From the website, Generate uses the account's paid credits, after a few free
+// slides (the server's trial.js counts those per account, browser and network;
+// the add-on's free credits are counted per computer, which a browser lacks).
 
 import { windowBox, message, warn, loadCss } from "/assets/make/modal.js";
 import { signOut, ANKIWEB } from "/assets/app.js";
@@ -81,6 +82,7 @@ class ServerError extends Error {
 }
 async function call(ed, path, body) {
   const headers = { "content-type": "application/json" };
+  try { const anon = localStorage.getItem("po-anon"); if (anon) headers["x-anon"] = anon; } catch {}
   if (ed.user) headers.authorization = `Bearer ${await ed.user.getIdToken()}`;
   let res;
   try {
@@ -139,11 +141,13 @@ export function toggle(editor) {
   openDialog(editor);
 }
 
-function scopePages(ed, scope) {
+function scopePages(ed, scope, make = "occlusion", first = 0) {
   const n = ed.doc.pageCount;
   if (scope === "current") return [ed.page];
   const all = [...Array(n).keys()];
   if (scope === "all") return all;
+  // the free slides: the first ones, passing over those that already have boxes
+  if (scope === "free") return (make === "occlusion" ? scopePages(ed, "empty") : all).slice(0, first);
   return all.filter((i) => !(ed.doc.boxes[String(i)] || []).length);
 }
 
@@ -153,7 +157,7 @@ function openDialog(ed) {
   const s = settings();
   const st = {
     make: MAKES.some(([v]) => v === s.make) ? s.make : "occlusion",
-    balance: null, signed: !!ed.user,
+    balance: null, signed: !!ed.user, trial: 0,
   };
   const w = windowBox("Generate", { cls: "g-win", onClose: () => reject() });
   const root = document.createElement("div");
@@ -182,7 +186,7 @@ function openDialog(ed) {
       ${MORE.map(([k, l, opts]) => `<label class="g-label" for="g-${k}">${l}</label><div class="g-cell"><select class="g-select" id="g-${k}" data-key="${k}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>`).join("")}
       <span></span><div class="g-cell"><label class="g-check"><input type="checkbox" class="g-skip"><span>Skip Title, Objective and Reference Slides</span></label></div>
     </div>
-    <div class="g-paid hidden">Generate on the website uses paid credits. Free credits work in the Anki add-on. <a href="${ANKIWEB}" target="_blank" rel="noopener">Get the Add-on</a></div>
+    <div class="g-paid hidden"><span class="g-paidtext"></span> <a href="${ANKIWEB}" target="_blank" rel="noopener">Get the Add-on</a></div>
     <div class="g-foot">
       <div class="g-meter"></div>
       <button class="g-topup w-secondary hidden" type="button">Buy Credits</button>
@@ -244,6 +248,10 @@ function openDialog(ed) {
     for (const t of root.querySelectorAll(".g-tile")) t.classList.toggle("on", t.dataset.make === make);
     const keep = scope || picked("scope", null);
     const options = boxes ? [["current", "This Slide"], ["empty", "Unboxed"], ["all", "All"]] : [["current", "This Slide"], ["all", "All"]];
+    // free slides left, and more slides than that to do: offer exactly the free ones
+    const free = quiz ? 0 : scopePages(ed, "free", make, st.trial).length;
+    if (free > 1 && free < counts[boxes ? "empty" : "all"]) options.splice(1, 0, ["free", `First ${free}`]);
+    counts.free = free;
     const values = options.map(([v]) => v);
     seg("scope", options, values.includes(keep) ? keep : (boxes ? "empty" : "all"));
     showRow("scope", !quiz);
@@ -281,16 +289,22 @@ function openDialog(ed) {
     const costs = b.credit_costs || {};
     const need = make === "quiz" ? q * Math.trunc(costs.question ?? 2) : n * Math.trunc(costs.slide ?? 1);
     const left = bal;
-    const short = st.signed && left !== null && need > left;
+    // free slides cover the run when the paid credits don't
+    const trial = make !== "quiz" && need > 0 && need <= st.trial && !(left !== null && need <= left);
+    const short = st.signed && left !== null && need > left && !trial;
     // the pill: how many this run uses (the add-on shows a new account's free credits when signed out;
     // the website has none to give, so it shows the cost)
     const col = short ? "short" : "";
-    $(".g-meter").innerHTML = `<span class="g-pill ${col}">${fmt(need)} Credit${need !== 1 ? "s" : ""}</span>`;
+    $(".g-meter").innerHTML = `<span class="g-pill ${col}">${trial ? `${fmt(need)} Free Slide${need !== 1 ? "s" : ""}` : `${fmt(need)} Credit${need !== 1 ? "s" : ""}`}</span>`;
     $(".g-countnote").textContent = make === "quiz" ? `${fmt(need)} credits` : "";
     captions(make, scope);
     // said before sign-in, and again when the credits don't cover the run
+    const slidesN = `${st.trial} slide${st.trial !== 1 ? "s" : ""}`;
+    $(".g-paidtext").textContent = !st.trial ? "Generate on the website uses paid credits. Free credits work in the Anki add-on."
+      : st.signed ? `You can make ${slidesN} free here. More slides, and quizzes, use paid credits.`
+      : `Sign in and make ${slidesN} free here. More slides, and quizzes, use paid credits.`;
     $(".g-paid").classList.toggle("hidden", st.signed && !short);
-    $(".g-topup").classList.toggle("hidden", st.signed && !short);
+    $(".g-topup").classList.toggle("hidden", st.signed ? !short : trial);
     const names = { occlusion: "Make Boxes", atomic: "Make Cards", quiz: "Make Quiz" };
     const start = $(".g-start");
     start.title = names[make];
@@ -303,6 +317,7 @@ function openDialog(ed) {
     const nAll = counts.all, nEmpty = counts.empty;
     const slides = {
       current: "This slide only",
+      free: "Free slides",
       empty: `${nEmpty} slide${nEmpty !== 1 ? "s" : ""} without boxes`,
       all: make === "occlusion" ? `All ${nAll} slides, replaces boxes` : `All ${nAll} slides`,
     };
@@ -323,6 +338,7 @@ function openDialog(ed) {
     g.scope = st.make === "quiz" ? "all" : picked("scope", "all");
     g.show_more = !more.classList.contains("hidden");
     g.make = st.make;
+    g.first = counts.free || 0;
     g.card_style = picked("card_style", "complete");
     g.quiz_style = picked("quiz_style", "step1");
     g.quiz_count = qCount();
@@ -330,10 +346,18 @@ function openDialog(ed) {
   }
 
   async function loadBalance() {
-    if (!ed.user) return;
-    try { st.balance = await call(ed, "/v1/me"); }
-    catch { st.balance = null; }
-    if (open) refresh();
+    const before = st.trial;
+    try {
+      // signed out: what this browser could still make free
+      const b = await call(ed, ed.user ? "/v1/me" : "/v1/health");
+      st.balance = ed.user ? b : null;
+      st.trial = Math.trunc(b.web_trial_left || 0);
+    } catch { st.balance = null; st.trial = 0; }
+    if (!open) return;
+    // the slide choices depend on the free slides; start on them unless paid credits cover more
+    const useFree = st.trial && !before && !creditsLeft(st.balance) && picked("scope", "") !== "current";
+    if (st.trial !== before) setMake(st.make, useFree ? "free" : null);
+    else refresh();
   }
 
   async function sign() {
@@ -422,7 +446,7 @@ function openDialog(ed) {
 // ------------------------------------------------------------------ starting a run (_open_auto_occlude)
 
 async function startRun(ed, s) {
-  const idxs = scopePages(ed, s.scope);
+  const idxs = scopePages(ed, s.scope, s.make, s.first);
   if (idxs.length > MAX_SLIDES) {
     warn("Auto-occlude takes up to 150 slides at a time. Split the PDF, or run it on the slides without boxes.");
     return;
@@ -633,6 +657,7 @@ class Run {
     const took = this.arrived();
     if (this.idxs.length > 3) learnTiming("start", took);
     this.job = res.job;
+    this.trial = !!res.trial;
     this.batch = Math.trunc(res.batch_size || 6);
     if (this.quiz) return this.makeQuiz();
     this.queue = [];
@@ -770,7 +795,8 @@ class Run {
       return;
     }
     // atomic cards first, then the slides they said are better tested by location go straight through occlusion
-    if (complete && this.atomic && this.occlude.length) {
+    // (not on free slides: that second run would need credits of its own)
+    if (complete && this.atomic && this.occlude.length && !this.trial) {
       const s = { ...this.s, make: "occlusion", _followup: true };
       new Run(ed, this.occlude, s, this.notes, false).start();
       return;

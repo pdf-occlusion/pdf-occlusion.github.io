@@ -250,6 +250,7 @@ page("pricing/index.html", "Pricing", wide=True, desc=
   <h2>Details</h2>
   <ul class="dots details">
     <li>Subscription credits renew each month. Credit Pack credits are used after those run out.</li>
+    <li>Up to 5 of the free credits can be used on PDF Occlusion Web, for boxes and cards. The rest are for the Anki add-on.</li>
     <li>Cancel anytime from your account. Your plan stays active until the end of the billing period.</li>
   </ul>
 </section>
@@ -443,7 +444,7 @@ async function load() {
   const anywhere = me.web_credits_left ?? c.left;
   $("left").textContent = n(anywhere);
   $("left-note").textContent = anywhere === 1 ? "credit remaining" : "credits remaining";
-  row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on` : "");
+  row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on${me.web_trial_left ? `, up to ${n(me.web_trial_left)} of them on the website` : ""}` : "");
   $("plan").textContent = me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "None";
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
   $("upgrade").classList.toggle("hidden", !!me.plan);
@@ -814,7 +815,7 @@ addEventListener("pagehide", leave);
 page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion.",
      body=top("Privacy Policy") + f"""
 <div class="prose">
-  <p class="muted center" style="margin-top:14px">Effective December 21, 2026</p>
+  <p class="muted center" style="margin-top:14px">Effective December 30, 2026</p>
 
   <h2>1. Scope</h2>
   <p>This Privacy Policy describes how PDF Occlusion ("we", "us" or "our") collects, uses and discloses information in connection with this website, the PDF Occlusion add-on and the Generate service (together, the "Service"). By using the Service you acknowledge the practices described in this policy.</p>
@@ -826,7 +827,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
     <li><b>Usage records.</b> For each use of Generate we record the document name, the number of pages, the date and the credits consumed.</li>
     <li><b>Quizzes.</b> When you make a quiz, we keep its questions, answers and explanations, with the document name, in your account so you can take it later on any device. A quiz may also keep images of the lecture slides used in its questions. If you share a quiz, anyone with its link can view it until you change the link. Your answers to a quiz are kept in your browser and, when you are signed in, saved to your account so your progress follows you across devices.</li>
     <li><b>Decks made on this website.</b> PDFs you open in PDF Occlusion Web, and the boxes you draw on them, stay in your browser. When you choose Send to Anki, the PDF, any notes PDF you attach, the boxes, the title and the deck name are uploaded to your account so the add-on can make the cards. They are deleted from our servers as soon as the add-on has made the cards, or after 30 days if it never does; the title and the number of cards are kept for another 30 days so the website can show that the deck reached Anki. Download Deck makes the deck file in your browser and sends nothing.</li>
-    <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer.</li>
+    <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer. When you use free credits on this website, we keep one-way fingerprints of your email address, your browser's identifier and your network address, which we use only to limit free use. The network fingerprint is deleted within about two months; the others are kept, including after you delete your account, so that free credits are given once.</li>
     <li><b>Usage statistics.</b> The add-on reports which of its buttons and features are used, page and card counts, how many PDF Occlusion cards you review each day, errors, and its own, Anki's and your operating system's versions, tagged with the one-way computer fingerprint described above and, when you are signed in, your account. It does not report page images, file names, card text or anything you type. You can turn this off with the <code>usage_stats</code> setting in the add-on's config. This website records the pages you view, the links and buttons you click, whether signing in and linking worked, and the site that referred you, tagged with a random identifier stored in your browser.</li>
     <li><b>Payment information.</b> Payments are processed by a third-party payment processor. We do not receive or store full payment card numbers. We retain the customer and transaction identifiers needed to provide what you purchased.</li>
   </ul>
@@ -841,7 +842,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
   <p>We do not sell or rent personal information. We disclose information only (a) to service providers that host, authenticate, process payments or otherwise perform services on our behalf, subject to obligations of confidentiality; (b) where required by law, regulation, legal process or governmental request; (c) to protect the rights, property or safety of the Service, its users or others; (d) in connection with a merger, acquisition or sale of assets; or (e) with your consent.</p>
 
   <h2>6. Retention</h2>
-  <p>Decks sent from this website are retained as described in section 2. Account information, usage records, quizzes and quiz progress are retained for as long as your account is active. When you delete your account, they are deleted, except where retention is required by law or by our payment processor.</p>
+  <p>Decks sent from this website are retained as described in section 2. Account information, usage records, quizzes and quiz progress are retained for as long as your account is active. When you delete your account, they are deleted, except for the one-way fingerprints that limit free credits, and where retention is required by law or by our payment processor.</p>
 
   <h2>7. Security</h2>
   <p>We use reasonable administrative, technical and organizational measures to protect information. No method of transmission or storage is completely secure, and we cannot guarantee absolute security.</p>

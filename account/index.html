@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=83b53325">
+<link rel="stylesheet" href="/assets/site.css?v=4a4d0342">
 </head>
 <body class="qh">
 <main class="wide">
@@ -175,7 +175,7 @@ async function load() {
   const anywhere = me.web_credits_left ?? c.left;
   $("left").textContent = n(anywhere);
   $("left-note").textContent = anywhere === 1 ? "credit remaining" : "credits remaining";
-  row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on` : "");
+  row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on${me.web_trial_left ? `, up to ${n(me.web_trial_left)} of them on the website` : ""}` : "");
   $("plan").textContent = me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "None";
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
   $("upgrade").classList.toggle("hidden", !!me.plan);
