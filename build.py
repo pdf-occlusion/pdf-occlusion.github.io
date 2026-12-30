@@ -943,7 +943,7 @@ page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on
     <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select"></button>
     <button class="w-segbtn" type="button" data-tool="text" data-icon="text" aria-label="Text"></button>
     <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect"></button>
-    <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze"></button>
+    <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Text Cards"></button>
   </div>
   <div class="w-right">
     <button class="w-zoom" id="w-zoom" type="button">100%</button>
@@ -965,7 +965,7 @@ page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on
       <button class="w-segbtn" type="button" data-tool="select" data-icon="select" aria-label="Select"></button>
       <button class="w-segbtn" type="button" data-tool="text" data-icon="text" aria-label="Text"></button>
       <button class="w-segbtn" type="button" data-tool="detect" data-icon="detect" aria-label="Detect"></button>
-      <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Cloze"></button>
+      <button class="w-segbtn" type="button" data-cloze data-icon="cloze" aria-label="Text Cards"></button>
     </div>
     <div class="w-float w-pager hidden" id="w-pager">
       <button class="w-icon" id="w-prev" type="button" data-icon="prev" aria-label="Previous slide"></button>

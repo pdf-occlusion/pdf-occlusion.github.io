@@ -23,6 +23,7 @@ import { NOTETYPE } from "./notetype.js";
 // Fixed so every deck from the website shares one note type of each kind.
 export const NOTETYPE_ID = 1766300000000;
 export const CLOZE_NOTETYPE_ID = 1766300000001;
+export const BASIC_NOTETYPE_ID = 1766300000002;
 
 // ------------------------------------------------------- Python's printing
 //
@@ -194,7 +195,7 @@ function cropFor(region, crops, W, H) {
 // One cloze record (cloze_dialog's dict) as the server keeps it.
 export function canonCloze(c, page, i) {
   if (!c || typeof c !== "object" || typeof c.text !== "string" || !pyStrip(c.text)) return null;
-  return {
+  const out = {
     uid: (typeof c.uid === "string" && c.uid ? cut(c.uid, LIMITS.id) : "") || `c${page}-${i}`,
     nid: null,
     text: cut(c.text, LIMITS.clozeText),
@@ -202,6 +203,9 @@ export function canonCloze(c, page, i) {
     slide: typeof c.slide === "boolean" ? c.slide : true,
     page,
   };
+  // a front and back card: text is the front
+  if (typeof c.back === "string") out.back = cut(c.back, LIMITS.clozeText);
+  return out;
 }
 
 export function canonClozeList(list, page) {
@@ -365,10 +369,13 @@ export function clozeCardCount(text) {
   return new Set([...String(text || "").matchAll(/\{\{c(\d+)::/g)].map((m) => m[1])).size || 1;
 }
 
+// card_builder.text_card_count: a front and back is one card.
+export const textCardCount = (c) => (typeof c.back === "string" ? 1 : clozeCardCount(c.text));
+
 // Every card Create All Cards would make, occlusion and cloze, as the add-on counts them.
 export function totalCards(boxesByPage, clozeCards) {
   let n = cardCount(boxesByPage);
-  for (const [p, list] of Object.entries(clozeCards || {})) for (const c of canonClozeList(list, Number(p))) n += clozeCardCount(c.text);
+  for (const [p, list] of Object.entries(clozeCards || {})) for (const c of canonClozeList(list, Number(p))) n += textCardCount(c);
   return n;
 }
 
@@ -483,7 +490,9 @@ export async function buildApkg(doc, pages, { SQL, zipSync }) {
   const db = new SQL.Database();
   db.run(SCHEMA);
   const models = { [NOTETYPE_ID]: modelJson(NOTETYPE.model, NOTETYPE_ID, deckId, sec) };
-  if (hasCloze) models[CLOZE_NOTETYPE_ID] = modelJson(NOTETYPE.cloze, CLOZE_NOTETYPE_ID, deckId, sec);
+  const all = clozeByPage.flatMap(([, list]) => list);
+  if (all.some((c) => c.back !== undefined)) models[BASIC_NOTETYPE_ID] = modelJson(NOTETYPE.basic, BASIC_NOTETYPE_ID, deckId, sec);
+  if (all.some((c) => c.back === undefined)) models[CLOZE_NOTETYPE_ID] = modelJson(NOTETYPE.cloze, CLOZE_NOTETYPE_ID, deckId, sec);
   const conf = { activeDecks: [deckId], curDeck: deckId, newSpread: 0, collapseTime: 1200, timeLim: 0, estTimes: true, dueCounts: true, curModel: NOTETYPE_ID, nextPos: 1, sortType: "noteFld", sortBackwards: false, addToCur: true };
   db.run("INSERT INTO col VALUES (1, ?, ?, ?, 11, 0, 0, 0, ?, ?, ?, ?, '{}')", [
     sec, now, now, JSON.stringify(conf), JSON.stringify(models), JSON.stringify(decks), JSON.stringify(DCONF),
@@ -556,13 +565,18 @@ export async function buildApkg(doc, pages, { SQL, zipSync }) {
     for (const [p, list] of clozeByPage) {
       for (const c of list) {
         const extras = [];
-        if (pyStrip(c.extra)) extras.push(toHtml(pyStrip(c.extra)));
+        const under = pyStrip(c.back ?? c.extra);
+        if (under) extras.push(toHtml(under));
         const page = byIndex.get(p);
         if (c.slide && page) {
           extras.push(`<img src="${await addMedia(page.png, ".png")}">`);
           const label = `Slide ${p + 1}/${pageCount}`;
           const caption = lecture ? `${lecture} · ${label}` : label;
           extras.push(`<div style="font-size:12px;opacity:0.6;margin-top:4px;">${pyEscape(caption)}</div>`);
+        }
+        if (c.back !== undefined) {
+          await addNote(BASIC_NOTETYPE_ID, ["Front", "Back"], { Front: toHtml(c.text), Back: extras.join("<br>") }, `${p}:c:${c.uid}`, [0]);
+          continue;
         }
         const ords = [...new Set([...c.text.matchAll(/\{\{c(\d+)::/g)].map((m) => Math.max(1, Number(m[1])) - 1))].sort((a, b) => a - b);
         await addNote(CLOZE_NOTETYPE_ID, names, { [textField]: toHtml(c.text), ...(extraField ? { [extraField]: extras.join("<br>") } : {}) },

@@ -12,6 +12,8 @@
 
 import { watchUser, signIn, signOut, api, API } from "/assets/app.js";
 import * as apkg from "/assets/make/apkg.js";
+import * as T from "/assets/make/slidetext.js";
+import { pageWords, groupLines } from "/assets/make/pagetext.js";
 
 const { cardCount, buildApkg } = apkg;
 
@@ -51,6 +53,7 @@ const PEEK_ALPHA = 45;
 const SEL_BORDER = [110, 90, 168, 255];
 const HANDLE_OUTLINE = [255, 255, 255, 240];
 const BAND_FILL = [131, 110, 170, 40], BAND_BORDER = [131, 110, 170, 220];
+const WORD_SEL = [131, 110, 170, 85];
 const SCAN_SHADE = [0, 0, 0, 90], SCAN_BORDER = [131, 110, 170, 240];
 const BADGE_BG = [0, 0, 0, 120], BADGE_FG = [255, 255, 255, 230];
 const ANNOT_HINT = [131, 110, 170, 150];
@@ -438,6 +441,7 @@ const ed = {
   peek: false,
   sel: new Set(),
   undo: [], redo: [], nudging: false, preDrag: null,
+  words: [], wordSel: [],        // the slide's text and what is selected of it, while the text card panel is open
   clip: [],                      // the clipboard survives slide changes
   nextGid: 0,                    // _next_gid
   annots: [], annotSel: null, editing: null, editOrig: null, preAnnots: null,
@@ -700,6 +704,9 @@ function showPage() {
   ed.undo = []; ed.redo = []; ed.nudging = false; ed.preDrag = null;
   ed.armed = false;
   ed.annotSel = null; ed.editing = null;
+  ed.words = []; ed.wordSel = [];
+  panels.cloze?.wordsSelected();
+  loadWords();
   const gids = list.filter((b) => b.group != null).map((b) => b.group);
   if (gids.length) ed.nextGid = Math.max(...gids) + 1;
   ed.annots = (ed.doc.annotations[String(ed.page)] || []).map((a) => ({ ...a, id: a.id || uuid() }));
@@ -759,6 +766,7 @@ function place() {
   $("w-zoom").textContent = `${int(ed.zoom * 100 + 1e-9)}%`;
   sharpen();
   draw();
+  panels.cloze?.wordsSelected();         // its buttons keep beside the selection
 }
 
 // The slide is drawn at the size it is shown (times the screen's density), a
@@ -910,6 +918,9 @@ function draw() {
   if (g?.kind === "texting" && band) {
     svgAdd(svg, "rect", { x: band[0], y: band[1], width: band[2], height: band[3], fill: "#fff", stroke: rgba(ANNOT_HINT), "stroke-width": 1, "stroke-dasharray": dash(1) });
   }
+  for (const [x0, y0, x1, y1] of T.highlight(ed.words, ed.wordSel)) {
+    svgAdd(svg, "rect", { x: x0 * z, y: y0 * z, width: (x1 - x0) * z, height: (y1 - y0) * z, fill: rgba(WORD_SEL) });
+  }
   // what each crop's cards will show, outlined as it was dragged
   for (const c of cropsHere()) {
     svgAdd(svg, "rect", { x: c.x * z, y: c.y * z, width: c.w * z, height: c.h * z, fill: "none", stroke: rgba(SCAN_BORDER), "stroke-width": 2, "stroke-dasharray": dash(2) });
@@ -1019,6 +1030,11 @@ function hover(sp) {
     return;
   }
   if (ed.armed) { setCursor(restingCursor()); return; }
+  if (ed.tool === "words") {
+    const x = sp[0] / ed.k, y = sp[1] / ed.k;
+    setCursor(onWords(x, y) ? "grab" : T.wordAt(ed.words, x, y, 6) ? "text" : "default");
+    return;
+  }
   if (ed.tool === "select" && annotAt(sp) && !handleAt(sp)[0] && !edgeAt(sp)[0] && !rotateAt(sp)[0]) { setCursor("move"); return; }
   let [b, c] = handleAt(sp);
   if (b) { setCursor(dirCursor(HANDLE_DIR[c] + b.angle)); return; }
@@ -1141,7 +1157,7 @@ let gesture = null, pinch = null, pressTimer = 0, lastTap = { t: 0, x: 0, y: 0 }
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 function onDown(e) {
-  if (e.target.closest(".w-float, .w-empty, .w-textbar, .w-editor")) return;
+  if (e.target.closest(".w-float, .cz-words, .w-empty, .w-textbar, .w-editor")) return;
   closePops();
   if (!ed.doc) return;
   // the slide never takes focus away from an editor or the note box being opened
@@ -1174,7 +1190,7 @@ function onDown(e) {
   if (e.pointerType === "mouse" && e.button === 0) {
     const now = Date.now(), dbl = now - lastClick.t < 500 && Math.abs(e.clientX - lastClick.x) <= 4 && Math.abs(e.clientY - lastClick.y) <= 4;
     lastClick = dbl ? { t: 0, x: 0, y: 0 } : { t: now, x: e.clientX, y: e.clientY };
-    if (dbl && onPage(sp) && !readOnly() && ed.tool !== "text" && !ed.armed && boxAt(sp)) {
+    if (dbl && onPage(sp) && !readOnly() && ed.tool !== "text" && ed.tool !== "words" && !ed.armed && boxAt(sp)) {
       pointers.delete(e.pointerId);
       commitEdit();
       doubleClick(sp);
@@ -1204,6 +1220,13 @@ function press(sp, shift, base) {
   commitEdit();                           // the canvas takes focus: the editor commits
   const ip = [sp[0] / ed.k, sp[1] / ed.k];
   if (ed.armed) { gesture = { ...base, kind: "scan", start: ip, cur: ip }; draw(); return; }
+
+  if (ed.tool === "words") {
+    if (onWords(...ip, base.type === "mouse" ? 0 : 10 / ed.k)) { gesture = { ...base, kind: "wordSlide" }; return; }
+    clearWords();
+    gesture = { ...base, kind: "words", from: T.nearest(ed.words, ...ip) };
+    return;
+  }
 
   if (ed.tool === "text") {
     let [a, corner] = annotHandleAt(sp);
@@ -1354,6 +1377,13 @@ function onMove(e) {
       g.ip = ip;
       break;
     }
+    case "words":
+      if (!g.moved || !g.from) return;
+      ed.wordSel = T.between(ed.words, g.from, T.nearest(ed.words, ...ip));
+      break;
+    case "wordSlide":
+      if (g.moved) { setCursor("grabbing"); panels.cloze?.sliding(e.clientX, e.clientY); }
+      return;
     case "texting": case "scan": case "draw":
       g.cur = ip;
       break;
@@ -1402,9 +1432,9 @@ function onUp(e) {
   gesture = null;
   if (!g) return;
   if (e.type === "pointercancel") { gesture = g; cancelGesture(); return; }
-  release(g);
+  release(g, e);
   // a double tap: a box opens its note (the add-on's double click), the slide zooms
-  if (g.type !== "mouse" && !g.moved) {
+  if (g.type !== "mouse" && !g.moved && ed.tool !== "words") {
     const now = Date.now();
     if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
       lastTap.t = 0;
@@ -1417,7 +1447,7 @@ function onUp(e) {
   syncBar();
 }
 
-function release(g) {
+function release(g, e) {
   switch (g.kind) {
     case "rotate":
       commitDrag(); changed();
@@ -1453,6 +1483,19 @@ function release(g) {
       beginEdit("annot", a.id);
       return;
     }
+    case "words": {
+      const sp = spos(e.clientX, e.clientY);
+      // a click: the word under it
+      if (!g.moved) { const hit = T.wordAt(ed.words, sp[0] / ed.k, sp[1] / ed.k, 6); ed.wordSel = hit ? [hit] : []; }
+      draw();
+      hover(sp);
+      panels.cloze?.wordsSelected();
+      return;
+    }
+    case "wordSlide":
+      if (g.moved) panels.cloze?.dropped(e.clientX, e.clientY); else clearWords();
+      hover(spos(e.clientX, e.clientY));
+      return;
     case "scan": {
       const cropping = ed.armed === "crop";
       ed.armed = false;
@@ -1505,6 +1548,8 @@ function cancelGesture() {
     ed.sel = new Set(list.filter((b) => keep.has(b.id)));
     ed.preDrag = null;
   }
+  if (g.kind === "words") clearWords();
+  if (g.kind === "wordSlide") panels.cloze?.dropped(-1, -1);
   if ((g.kind === "annotPress" || g.kind === "annotResize") && ed.preAnnots) ed.annots = ed.preAnnots;
   draw();
 }
@@ -2254,10 +2299,47 @@ async function pageImage(i, canvas) {
 // _set_tool: Detect stands down, the tool is raised, the slide repaints
 function setTool(t) {
   if (ed.armed) ed.armed = false;
+  if (t !== "words") clearWords();
   ed.tool = t;
   setCursor(restingCursor());
   draw();
   syncBar();
+}
+
+// ------------------------------------------------------------------ the slide's words
+//
+// The "words" tool, up while the text card panel is: a drag selects the
+// slide's own text as it would in a PDF reader, and a drag that starts on the
+// selection slides it out (to the panel). slidetext.js does the choosing.
+
+const onWords = (x, y, pad = 0) => T.highlight(ed.words, ed.wordSel).some(([x0, y0, x1, y1]) => x0 - pad <= x && x <= x1 + pad && y0 - pad <= y && y <= y1 + pad);
+function clearWords() {
+  if (!ed.wordSel.length) return;
+  ed.wordSel = [];
+  draw();
+  panels.cloze?.wordsSelected();
+}
+let toolBefore = "draw";
+function selectWords(on) {
+  if (on && ed.tool !== "words") toolBefore = ed.tool;
+  if (on) { setTool("words"); loadWords(); }
+  else if (ed.tool === "words") setTool(toolBefore);
+}
+// The words' boxes are measured with the slide's own fonts, which pdf.js has
+// once the slide is drawn, so they are read after that (showWords below).
+async function loadWords() {
+  if (ed.tool !== "words" || !ed.doc) return;
+  const pdf = ed.pdf, page = ed.page;
+  let lines = [];
+  try {
+    const c = document.createElement("canvas");
+    await renderPage(pdf, page, c, 0.5);
+    c.width = c.height = 0;
+    lines = groupLines(await pageWords(pdf, page, SCALE));
+  } catch { /* none to select */ }
+  if (pdf !== ed.pdf || page !== ed.page) return;
+  ed.words = lines;
+  if (!lines.length) panels.cloze?.noWords();
 }
 
 // _set_page_mode: picking the default again is no override
@@ -2278,7 +2360,6 @@ function syncBar() {
   $("w-title").classList.toggle("hidden", !doc);
   $("w-title-text").textContent = doc ? (doc.title || doc.name) : "";
   $("w-rail-btn").disabled = !doc;
-  const clozeOpen = !!panels.cloze?.isOpen?.();
   for (const b of document.querySelectorAll("[data-tool]")) {
     const t = b.dataset.tool;
     b.disabled = !doc || ro;
@@ -2286,11 +2367,11 @@ function syncBar() {
   }
   $("w-zoom").classList.toggle("hidden", !doc);
   $("w-generate").disabled = !doc || ro;
-  for (const b of document.querySelectorAll("[data-cloze]")) { b.disabled = !doc || ro; b.classList.toggle("on", !!doc && clozeOpen); }
+  for (const b of document.querySelectorAll("[data-cloze]")) { b.disabled = !doc || ro; b.classList.toggle("on", !!doc && !ed.armed && ed.tool === "words"); }
   const create = $("w-create");
   create.disabled = !doc || !n || ro;
   const cloze = clozeCount(doc);
-  create.title = doc && cloze ? `${occlusionCount(doc)} occlusion, ${cloze} cloze` : "";
+  create.title = doc && cloze ? `${occlusionCount(doc)} occlusion, ${cloze} text` : "";
   $("w-create-text").textContent = ro ? "In Anki" : "Create";
   $("w-badge").textContent = n > 999 ? "999+" : String(n);
   $("w-badge").classList.toggle("hidden", !n || ro);
@@ -2756,6 +2837,13 @@ export const editor = {
   renderPage: (i, canvas, scale = SCALE) => renderPage(ed.pdf, i, canvas, scale),
   pageImage: (i, canvas) => pageImage(i, canvas),   // the slide at SCALE with its text drawn on (_page_image)
   drawAnnotation, layoutAnnotation,      // the add-on's draw_annotation and layout_annotation
+  selectWords, clearWords,               // selecting the slide's own text (while the text card panel is open)
+  get selectingWords() { return ed.tool === "words"; },
+  words: () => [ed.words, ed.wordSel],   // [lines, selection] for slidetext.js
+  wordsRect: () => {                     // the selection, in the slide's place in the stage
+    const r = T.highlight(ed.words, ed.wordSel), k = ed.k;
+    return { left: ed.ox + Math.min(...r.map((b) => b[0])) * k, top: ed.oy + Math.min(...r.map((b) => b[1])) * k, right: ed.ox + Math.max(...r.map((b) => b[2])) * k, bottom: ed.oy + Math.max(...r.map((b) => b[3])) * k };
+  },
   remember: () => pushUndo(),            // call before a change to this slide's boxes, so Ctrl Z undoes it
   changed,                               // call after a change to doc (saves, recounts, repaints the thumb)
   redraw: () => {
@@ -2910,6 +2998,7 @@ function wire() {
       if (!$("w-note-dlg").classList.contains("hidden")) return;
       if (ed.annotSel) { ed.annotSel = null; draw(); return; }
       if (ed.armed) { cancelScan(); return; }
+      if (ed.wordSel.length) { clearWords(); return; }
       if (ed.sel.size) { ed.sel = new Set(); draw(); syncBar(); }
       return;
     }
@@ -2919,7 +3008,11 @@ function wire() {
     if (mod && e.shiftKey && k === "v") { e.preventDefault(); openPanel("cloze"); return; }
     if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (mod && k === "y") { e.preventDefault(); redo(); }
-    else if (mod && k === "c") copySelected();
+    else if (mod && k === "c" && ed.wordSel.length) {
+      e.preventDefault();
+      if (e.shiftKey) panels.cloze?.take("cloze");
+      else navigator.clipboard?.writeText(T.selectedText(ed.words, ed.wordSel)).catch(() => {});
+    } else if (mod && k === "c") copySelected();
     else if (mod && k === "v") { e.preventDefault(); paste(); }
     else if (mod && k === "a") { e.preventDefault(); selectAll(); }
     else if (mod && k === "0") { e.preventDefault(); fitView(); }

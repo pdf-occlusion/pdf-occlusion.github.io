@@ -226,5 +226,67 @@ export const NOTETYPE = {
    ]
   ],
   "originalStockKind": 5
+ },
+ "basic": {
+  "name": "PDF Occlusion Basic",
+  "type": 0,
+  "sortf": 0,
+  "tmpls": [
+   {
+    "name": "Card 1",
+    "ord": 0,
+    "qfmt": "{{Front}}",
+    "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}",
+    "bqfmt": "",
+    "bafmt": "",
+    "did": null,
+    "bfont": "",
+    "bsize": 0
+   }
+  ],
+  "flds": [
+   {
+    "name": "Front",
+    "ord": 0,
+    "sticky": false,
+    "rtl": false,
+    "font": "Arial",
+    "size": 20,
+    "description": "",
+    "plainText": false,
+    "collapsed": false,
+    "excludeFromSearch": false,
+    "tag": null,
+    "preventDeletion": false
+   },
+   {
+    "name": "Back",
+    "ord": 1,
+    "sticky": false,
+    "rtl": false,
+    "font": "Arial",
+    "size": 20,
+    "description": "",
+    "plainText": false,
+    "collapsed": false,
+    "excludeFromSearch": false,
+    "tag": null,
+    "preventDeletion": false
+   }
+  ],
+  "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n",
+  "latexPre": "\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n",
+  "latexPost": "\\end{document}",
+  "latexsvg": false,
+  "req": [
+   [
+    0,
+    "any",
+    [
+     0
+    ]
+   ]
+  ],
+  "originalStockKind": 1
  }
 };

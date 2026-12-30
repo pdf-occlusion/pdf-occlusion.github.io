@@ -63,7 +63,9 @@ FIXTURES = [
             "2": [{"uid": "c-b", "nid": None, "text": "{{c1::ADH::hormone}} acts on\nthe <collecting> duct & \"more\"", "extra": "  see 'slide' & <notes>\nline 2 ", "slide": True, "page": 2},
                   {"uid": "c-c", "nid": None, "text": "No slide: {{c3::three}} {{c1::one}}", "extra": "x", "slide": False, "page": 2},
                   {"uid": "c-d", "nid": None, "text": "zero {{c0::nought}} and {{c1::one}}", "extra": "", "slide": True, "page": 2}],
-            "4": [{"uid": "c-e", "nid": None, "text": "{{c1::Only}} cloze slide", "extra": "", "slide": True, "page": 4}],
+            "4": [{"uid": "b-a", "nid": None, "text": "What does <ADH> do?\n(collecting duct)", "back": " Inserts & opens 'aquaporin 2'\n{{c1::literal}} ", "extra": "ignored", "slide": True, "page": 4},
+                  {"uid": "b-b", "nid": None, "text": "Front {{c1::x}}", "back": "", "extra": "", "slide": False, "page": 4},
+                  {"uid": "c-e", "nid": None, "text": "{{c1::Only}} cloze slide", "extra": "", "slide": True, "page": 4}],
         }},
      "pages": [
         {"index": 0, "width": 1440, "height": 810, "words": ["Kidney", "Nephron", "Glomerulus", "Loop"], "mode": None, "boxes": [
@@ -215,7 +217,7 @@ def main():
             for k in sorted(set(x["fields"]) | set(y["fields"])):
                 if x["fields"].get(k) != y["fields"].get(k):
                     problems.append(f"note {i} field {k!r}:\n    apkg  {x['fields'].get(k)!r}\n    addon {y['fields'].get(k)!r}")
-            for k in ("kind", "cards", "tags") + (() if y["type"] == "Cloze" else ("type",)):
+            for k in ("kind", "cards", "tags") + (() if y["type"] in ("Cloze", "Basic") else ("type",)):
                 if x[k] != y[k]:
                     problems.append(f"note {i} {k}: apkg {x[k]!r}, add-on {y[k]!r}")
         # Each note's type, compared by content. An imported type whose name is
@@ -224,15 +226,15 @@ def main():
         for i, (x, y) in enumerate(zip(sa, sb)):
             ta = notetype_view(col_a.get_note(sorted(col_a.find_notes(""))[i]).note_type())
             tb = notetype_view(col_b.get_note(sorted(col_b.find_notes(""))[i]).note_type())
-            ta["name"] = ta["name"].rstrip("+")
+            ta["name"] = ta["name"].rstrip("+").replace("PDF Occlusion Cloze", "Cloze").replace("PDF Occlusion Basic", "Basic")
             if ta != tb:
                 problems.append(f"note {i} note type differs: {ta['name']!r} vs {tb['name']!r}")
         cards_b = sum(len(s["cards"]) for s in sb)
         if not (built["cards"] == cards_b == col_a.card_count()):
             problems.append(f"cards: apkg.js {built['cards']}, add-on {cards_b}, imported {col_a.card_count()}")
         # the count the add-on's Create button shows (cloze_card_count per record)
-        shown = (sum(1 for s in sb if s["kind"] == 0)
-                 + sum(cb.cloze_card_count(c["text"]) for lst in res["cloze_cards"].values() for c in lst))
+        shown = (sum(1 for s in sb if s["type"].startswith("PDF Occlusion"))
+                 + sum(cb.text_card_count(c) for lst in res["cloze_cards"].values() for c in lst))
         if built["counted"] != shown:
             problems.append(f"card count shown: totalCards {built['counted']}, add-on {shown}")
         masks = sum(1 for s in sb for v in s["fields"].values() if "SVG:" in v)
