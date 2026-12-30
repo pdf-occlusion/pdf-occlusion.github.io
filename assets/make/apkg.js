@@ -120,7 +120,7 @@ const cut = (s, n) => { const a = Array.from(s); return a.length > n ? a.slice(0
 // ------------------------------------------------- the data, as sent to Anki
 
 // Caps shared with the server (cleanBoxes) and web_inbox._clean_boxes.
-export const LIMITS = { boxesPerPage: 500, id: 64, note: 5000, label: 200, clozePerPage: 200, clozeText: 20000, clozeExtra: 5000 };
+export const LIMITS = { boxesPerPage: 500, id: 64, note: 5000, label: 200, clozePerPage: 200, clozeText: 20000, clozeExtra: 5000, cropsPerPage: 50 };
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 // One box as the server keeps it and web_inbox then hands to card_builder: the
@@ -156,6 +156,39 @@ export function canonBoxes(list) {
     if (c) out.push(c);
   }
   return out;
+}
+
+// The parts of a slide its cards are cropped to (web_inbox._clean_crops).
+export function canonCrops(list) {
+  const out = [];
+  for (const c of (Array.isArray(list) ? list : []).slice(0, LIMITS.cropsPerPage)) {
+    const v = [c?.x, c?.y, c?.w, c?.h];
+    if (!v.every(isNum) || !(c.w > 0 && c.h > 0) || v.some((n) => Math.abs(n) > 1e6)) continue;
+    const [x, y, w, h] = v.map(Math.trunc);
+    out.push({ x, y, w, h });
+  }
+  return out;
+}
+
+// crop_rect: a crop as [x, y, w, h] inside a W x H slide, null if too little of it is
+const MIN_CROP = 8;
+export function cropRect(c, W, H) {
+  const x0 = Math.max(0, Math.trunc(c.x)), y0 = Math.max(0, Math.trunc(c.y));
+  const x1 = Math.min(W, Math.trunc(c.x) + Math.trunc(c.w)), y1 = Math.min(H, Math.trunc(c.y) + Math.trunc(c.h));
+  return x1 - x0 < MIN_CROP || y1 - y0 < MIN_CROP ? null : [x0, y0, x1 - x0, y1 - y0];
+}
+
+// _crop_for: the smallest crop holding the middle of the card's boxes, null for the whole slide
+function cropFor(region, crops, W, H) {
+  const cx = Math.min(...region.map((b) => b.x)) + Math.max(...region.map((b) => b.x + b.w));
+  const cy = Math.min(...region.map((b) => b.y)) + Math.max(...region.map((b) => b.y + b.h));
+  let best = null;
+  for (const c of crops) {
+    const r = cropRect(c, W, H);
+    if (r && 2 * r[0] <= cx && cx <= 2 * (r[0] + r[2]) && 2 * r[1] <= cy && cy <= 2 * (r[1] + r[3])
+      && (!best || r[2] * r[3] < best[2] * best[3])) best = r;
+  }
+  return best;
 }
 
 // One cloze record (cloze_dialog's dict) as the server keeps it.
@@ -234,8 +267,9 @@ function splitRegions(boxes) {
 }
 
 // _svg
-const svg = (W, H, shapes) => {
+const svg = (W, H, shapes, crop = null) => {
   const body = shapes.filter(Boolean).join("\n  ");
+  if (crop) return `<svg xmlns="http://www.w3.org/2000/svg" width="${crop[2]}" height="${crop[3]}" viewBox="${crop.join(" ")}" preserveAspectRatio="none" data-slide="${W} ${H}">\n  ${body}\n</svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">\n  ${body}\n</svg>`;
 };
 
@@ -267,7 +301,7 @@ function labelShape(region, imgH) {
 
 // _make_masks: question and answer SVG text for one card. `active` are the
 // card's boxes, `all` every box on the slide (canonBox dicts).
-export function masks(W, H, active, all, mode = "ao", opacity = maskOpacity(), maskColor = MASK, highlight = HIGHLIGHT) {
+export function masks(W, H, active, all, mode = "ao", opacity = maskOpacity(), maskColor = MASK, highlight = HIGHLIGHT, crop = null) {
   const c = color(maskColor), h = color(highlight);
   const hs = color(highlight.map((v) => Math.trunc(v * 0.6)));
   const nonActive = all.filter((b) => !active.some((a) => sameBox(a, b)));
@@ -284,7 +318,7 @@ export function masks(W, H, active, all, mode = "ao", opacity = maskOpacity(), m
     q.push(labelShape(active, H));
     a = [];
   }
-  return { q: svg(W, H, q), a: svg(W, H, a) };
+  return { q: svg(W, H, q, crop), a: svg(W, H, a, crop) };
 }
 
 function maskOpacity(v = NOTETYPE.maskOpacity) {
@@ -412,10 +446,12 @@ async function checksum(text) {
 /**
  * doc: {id, title, deck, pageCount, clozeCards}
  *   clozeCards: {page: [cloze_dialog records {uid, text, extra, slide}]} (optional)
- * pages: [{index, width, height, png: Uint8Array, boxes, mode, annotations}]
+ * pages: [{index, width, height, png: Uint8Array, boxes, mode, annotations, crops, cropPng}]
  *   every slide with boxes or cloze cards; png is the slide as Anki should
  *   show it (annotations already drawn on); mode is the slide's own mode
  *   ("ao" | "oa"), or anything else to follow the default.
+ *   crops: the parts of the slide its cards are cropped to; cropPng([x, y, w, h])
+ *   gives the slide's picture cut to one (both optional)
  * libs: {SQL (initialised sql.js), zipSync (fflate)}
  * Returns {bytes: Uint8Array, cards}
  */
@@ -489,15 +525,17 @@ export async function buildApkg(doc, pages, { SQL, zipSync }) {
     const boxes = canonBoxes(page.boxes);
     if (!boxes.length) continue;
     const W = page.width, H = page.height;
-    const slide = await addMedia(page.png, ".png");
+    const crops = canonCrops(page.crops), pictures = new Map();   // the whole slide, or a crop of it, once each
     const slideLabel = pageCount ? `Slide ${page.index + 1}/${pageCount}` : `Slide ${page.index + 1}`;
     const header = lecture ? `${lecture} · ${slideLabel}` : slideLabel;
     for (const r of regions(page.index, boxes)) {
       const mode = resolveMode(r.boxes, page.mode);
-      const { q, a } = masks(W, H, r.boxes, boxes, mode, opacity);
+      const crop = cropFor(r.boxes, crops, W, H), at = String(crop);
+      if (!pictures.has(at)) pictures.set(at, await addMedia(crop ? await page.cropPng(crop) : page.png, ".png"));
+      const { q, a } = masks(W, H, r.boxes, boxes, mode, opacity, MASK, HIGHLIGHT, crop);
       const remarks = regionNote(r.boxes);
       await addNote(NOTETYPE_ID, NOTETYPE.fields, {
-        "Image": `<img src="${slide}">`,
+        "Image": `<img src="${pictures.get(at)}">`,
         "Question Mask": `<img src="${await addMedia(enc.encode(q), ".svg")}">`,
         "Answer Mask": `<img src="${await addMedia(enc.encode(a), ".svg")}">`,
         "Header": header,

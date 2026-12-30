@@ -18,7 +18,8 @@ const SQL = await initSqlJs({ wasmBinary: fs.readFileSync(path.join(vendor, "sql
 const fixtures = JSON.parse(fs.readFileSync(fixturesPath, "utf8"));
 const report = {};
 for (const f of fixtures) {
-  const pages = f.pages.map((p) => ({ ...p, png: new Uint8Array(fs.readFileSync(p.png)) }));
+  const pages = f.pages.map((p) => ({ ...p, png: new Uint8Array(fs.readFileSync(p.png)),
+    cropPng: (r) => new Uint8Array(fs.readFileSync(p.png.replace(/\.png$/, `_${r.join("_")}.png`))) }));
   const { bytes, cards } = await buildApkg(f.doc, pages, { SQL, zipSync });
   fs.writeFileSync(path.join(outDir, `${f.name}.apkg`), bytes);
   const boxes = Object.fromEntries(f.pages.map((p) => [p.index, p.boxes || []]));

@@ -83,7 +83,8 @@ FIXTURES = [
             {"id": "g2a", "x": 1100, "y": 600, "w": 200, "h": 60, "group": 7, "group_uid": None, "shape": "rect"},
             {"id": "g2b", "x": 1100, "y": 680, "w": 200, "h": 60, "group": 7, "group_uid": None, "shape": "rect", "label": "group label"},
         ]},
-        {"index": 1, "width": 1440, "height": 810, "words": ["Heart", "Atrium", "Ventricle"], "mode": "oa", "boxes": [
+        {"index": 1, "width": 1440, "height": 810, "words": ["Heart", "Atrium", "Ventricle"], "mode": "oa",
+         "crops": [{"x": 480, "y": 80, "w": 400, "h": 260}, {"x": 60, "y": 60.5, "w": 900, "h": 400}, {"x": 1300, "y": -20, "w": 400, "h": 100}], "boxes": [
             {"id": "h1", "x": 100, "y": 100, "w": 300, "h": 80, "group": None, "group_uid": None, "shape": "rect", "label": "chamber"},
             {"id": "h2", "x": 100, "y": 250, "w": 300, "h": 80, "group": None, "group_uid": None, "shape": "ellipse", "angle": 45},
             {"id": "h3", "x": 500, "y": 100, "w": 300, "h": 80, "group": None, "group_uid": None, "shape": "rect", "mode": "ao"},
@@ -110,7 +111,10 @@ for fx in FIXTURES:
     pages = []
     for p in fx["pages"]:
         png = slide_png(f'{fx["name"]}_{p["index"]}.png', p["width"], p["height"], p["words"], p.get("annots") or ())
-        pages.append({"index": p["index"], "width": p["width"], "height": p["height"], "png": png,
+        for c in p.get("crops") or []:                  # as the website cuts them
+            r = cb.crop_rect(c, p["width"], p["height"])
+            QImage(png).copy(*r).save(png[:-4] + "_%d_%d_%d_%d.png" % r, "PNG")
+        pages.append({"index": p["index"], "crops": p.get("crops") or [], "width": p["width"], "height": p["height"], "png": png,
                       "boxes": p["boxes"], "mode": p["mode"], "annotations": p.get("annots") or []})
     fixtures_json.append({"name": fx["name"], "doc": fx["doc"], "pages": pages})
 with open(os.path.join(work, "fixtures.json"), "w") as f:
@@ -185,7 +189,8 @@ def addon_build(col, fx, built):
     wi.mw = types.SimpleNamespace(col=col, progress=Prog())
     title = built["title"].strip()[:200]                    # as _build reads the server's copy
     deck = (built["deck"].strip() or title or "PDF Occlusion")[:200]
-    res = wi._make_cards(CFG, deck, title, "", "", FakeSlides(fx["pages"], n), boxes, modes, cloze)
+    res = wi._make_cards(CFG, deck, title, "", "", FakeSlides(fx["pages"], n), boxes, modes, cloze,
+                         wi._clean_crops({str(p["index"]): p["crops"] for p in fx["pages"]}, n))
     assert not res["failed"], res["failed"]
     return res
 

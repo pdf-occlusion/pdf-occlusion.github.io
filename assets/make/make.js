@@ -434,7 +434,8 @@ export function drawAnnotation(ctx, a, r, zoom = 1) {
 
 const ed = {
   doc: null, pdf: null, page: 0, size: [0, 0], sizes: [],
-  tool: "draw", armed: false, peek: false,
+  tool: "draw", armed: false,   // armed: the next drag is a region, for Detect or ("crop") a crop
+  peek: false,
   sel: new Set(),
   undo: [], redo: [], nudging: false, preDrag: null,
   clip: [],                      // the clipboard survives slide changes
@@ -479,7 +480,7 @@ async function addFile(file) {
   try { pdf = await openPdf(file); } catch (e) { failed("make_open_pdf", e, "This PDF couldn't be opened"); return; }
   const doc = {
     id: newId("d"), name: file.name, title: file.name.replace(/\.pdf$/i, ""), deck: localStorage.getItem("po-make-deck") || "",
-    pdf: file, notes: null, notesName: "", pageCount: pdf.numPages, boxes: {}, pageModes: {}, annotations: {}, clozeCards: {},
+    pdf: file, notes: null, notesName: "", pageCount: pdf.numPages, boxes: {}, pageModes: {}, annotations: {}, clozeCards: {}, crops: {},
     createdAt: Date.now(), updatedAt: Date.now(), sent: null,
   };
   closePdf(pdf);
@@ -512,7 +513,7 @@ async function openRemote(s) {
     const doc = {
       id: newId("d"), name: full.pdf_name, title: full.title, deck: full.deck, pdf, notes, notesName: full.notes_name || "",
       pageCount: full.page_count, boxes: full.boxes || {}, pageModes: full.page_modes || {},
-      annotations: full.annotations || {}, clozeCards: full.cloze_cards || {},
+      annotations: full.annotations || {}, clozeCards: full.cloze_cards || {}, crops: full.crops || {},
       createdAt: Date.now(), updatedAt: Date.now(), sent: { id: s.id, status: full.status, dirty: false },
     };
     await idb.put(doc);
@@ -542,6 +543,7 @@ async function openDoc(id) {
   doc.pageModes ||= {};
   doc.annotations ||= {};
   doc.clozeCards ||= {};
+  doc.crops ||= {};
   ed.doc = doc;
   ed.sel.clear(); ed.armed = false;
   try { ed.pdf = await openPdf(doc.pdf); } catch { toast("This PDF couldn't be opened."); ed.doc = null; return; }
@@ -611,6 +613,7 @@ async function takeUpSaved(id, tries) {
   doc.pageModes ||= {};
   doc.annotations ||= {};
   doc.clozeCards ||= {};
+  doc.crops ||= {};
   doc.lastPage = ed.doc.lastPage;
   ed.doc = doc;
   document.title = doc.title || doc.name;
@@ -907,7 +910,11 @@ function draw() {
   if (g?.kind === "texting" && band) {
     svgAdd(svg, "rect", { x: band[0], y: band[1], width: band[2], height: band[3], fill: "#fff", stroke: rgba(ANNOT_HINT), "stroke-width": 1, "stroke-dasharray": dash(1) });
   }
-  // the region being dragged out for Detect: everything outside it dimmed
+  // what each crop's cards will show, outlined as it was dragged
+  for (const c of cropsHere()) {
+    svgAdd(svg, "rect", { x: c.x * z, y: c.y * z, width: c.w * z, height: c.h * z, fill: "none", stroke: rgba(SCAN_BORDER), "stroke-width": 2, "stroke-dasharray": dash(2) });
+  }
+  // the region being dragged out for Detect or a crop: everything outside it dimmed
   if (g?.kind === "scan" && band) {
     const [bx, by, bw, bh] = band;
     for (const [x, y, w, h] of [[0, 0, W, by], [0, by + bh, W, H - by - bh], [0, by, bx, bh], [bx + bw, by, W - bx - bw, bh]]) {
@@ -1447,6 +1454,7 @@ function release(g) {
       return;
     }
     case "scan": {
+      const cropping = ed.armed === "crop";
       ed.armed = false;
       setCursor(restingCursor());
       const x = Math.min(g.start[0], g.cur[0]), y = Math.min(g.start[1], g.cur[1]);
@@ -1454,7 +1462,7 @@ function release(g) {
       syncBar();
       // a click rather than a drag says nothing about where to look
       if (w < 8 || h < 8) return;
-      onScanRegion(x, y, w, h);
+      if (cropping) addCrop(x, y, w, h); else onScanRegion(x, y, w, h);
       return;
     }
     case "band":
@@ -1849,11 +1857,37 @@ function formatAnnot({ step = 0, bold = null, color = null, bg = null }) {
 
 function armDetect() {
   if (!ed.doc || readOnly()) { syncBar(); return; }
-  ed.armed = !ed.armed;
+  ed.armed = ed.armed !== true;
   gesture = null;
   setCursor(restingCursor());
   draw();
   syncBar();
+}
+// Parts of the slide that cards are cropped to: a card whose boxes sit inside
+// one shows only that part.
+const cropsHere = () => ed.doc?.crops[String(ed.page)] || [];
+function armCrop() {
+  armDetect();
+  ed.armed = "crop";
+  setCursor(restingCursor());
+  syncBar();
+}
+function addCrop(x, y, w, h) {
+  const r = apkg.cropRect({ x, y, w, h }, ...ed.size);
+  if (!r) return;
+  (ed.doc.crops[String(ed.page)] ||= []).push({ x: r[0], y: r[1], w: r[2], h: r[3] });
+  changed();
+  draw();
+}
+function removeCrop(c) {
+  const left = cropsHere().filter((k) => k !== c);
+  if (left.length) ed.doc.crops[String(ed.page)] = left; else delete ed.doc.crops[String(ed.page)];
+  changed();
+  draw();
+}
+function cropAt(sp) {
+  const x = sp[0] / ed.k, y = sp[1] / ed.k;
+  return cropsHere().filter((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
 }
 function cancelScan() {
   ed.armed = false;
@@ -2248,7 +2282,7 @@ function syncBar() {
   for (const b of document.querySelectorAll("[data-tool]")) {
     const t = b.dataset.tool;
     b.disabled = !doc || ro;
-    b.classList.toggle("on", !!doc && !ro && (t === "detect" ? ed.armed : !ed.armed && ed.tool === t));
+    b.classList.toggle("on", !!doc && !ro && (t === "detect" ? ed.armed === true : ed.armed !== true && ed.tool === t));
   }
   $("w-zoom").classList.toggle("hidden", !doc);
   $("w-generate").disabled = !doc || ro;
@@ -2544,6 +2578,10 @@ function contextMenu(sp, cx, cy) {
   } else {
     menu.append(menuItem("Select All", { inline: "  (Ctrl+A)", on: selectAll, disabled: !boxesHere().length }));
     menu.append(menuItem("Paste", { inline: "  (Ctrl+V)", on: paste, disabled: ro || !ed.clip.length }));
+    menu.append(sep());
+    menu.append(menuItem("Crop Cards to Area", { on: armCrop, disabled: ro }));
+    const crop = cropAt(sp);
+    if (crop) menu.append(menuItem("Remove Crop", { on: () => removeCrop(crop), disabled: ro }));
   }
   const pop = $("w-pop-context");
   closePops();
@@ -2588,7 +2626,7 @@ async function putFile(id, kind, blob) {
 function deckBody(doc) {
   commitEdit();
   const s = serialDoc(doc);
-  return { title: doc.title, deck: doc.deck || "Default", boxes: s.boxes, page_modes: doc.pageModes, annotations: s.annotations, cloze_cards: doc.clozeCards || {} };
+  return { title: doc.title, deck: doc.deck || "Default", boxes: s.boxes, page_modes: doc.pageModes, annotations: s.annotations, cloze_cards: doc.clozeCards || {}, crops: doc.crops || {} };
 }
 
 async function send(again = false) {
@@ -2668,8 +2706,18 @@ async function download() {
     for (const [n, i] of want.entries()) {
       status.textContent = `Making Deck ${Math.round((n / want.length) * 100)}%`;
       const [w, h] = await pageImage(i, c);
-      const png = new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, "image/png"))).arrayBuffer());
-      pages.push({ index: i, width: w, height: h, png, boxes: body.boxes[String(i)] || [], mode: doc.pageModes[String(i)] || CFG.occlusion_mode, annotations: body.annotations[String(i)] || [] });
+      const toPng = async (cv) => new Uint8Array(await (await new Promise((ok) => cv.toBlob(ok, "image/png"))).arrayBuffer());
+      const png = await toPng(c), crops = body.crops[String(i)] || [];
+      // cut now, while this slide is the one on the canvas
+      const cut = new Map();
+      for (const r of crops.map((k) => apkg.cropRect(k, w, h)).filter(Boolean)) {
+        const part = document.createElement("canvas");
+        [part.width, part.height] = [r[2], r[3]];
+        part.getContext("2d").drawImage(c, -r[0], -r[1]);
+        cut.set(String(r), await toPng(part));
+        part.width = part.height = 0;
+      }
+      pages.push({ index: i, width: w, height: h, png, boxes: body.boxes[String(i)] || [], mode: doc.pageModes[String(i)] || CFG.occlusion_mode, annotations: body.annotations[String(i)] || [], crops, cropPng: (r) => cut.get(String(r)) });
     }
     c.width = c.height = 0;
     const { bytes } = await buildApkg({ id: doc.id, title: doc.title, deck: doc.deck || "Default", pageCount: doc.pageCount, clozeCards: body.cloze_cards }, pages, { SQL, zipSync });
