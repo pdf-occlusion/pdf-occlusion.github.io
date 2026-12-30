@@ -58,10 +58,10 @@ function build() {
   side.className = "cz-side hidden";
   side.innerHTML = `<div class="cz-panel">
     <div class="cz-head"><span class="cz-title hidden">Editing Card</span><div class="g-seg cz-kinds"><button type="button" data-kind="cloze">Cloze</button><button type="button" data-kind="basic">Front and Back</button></div><span class="cz-slide"></span></div>
-    <textarea class="cz-text" spellcheck="true" autocapitalize="sentences" placeholder="Select on the Slide, or Type" aria-label="Cloze text"></textarea>
+    <textarea class="cz-text" spellcheck="true" autocapitalize="sentences" placeholder="Drag Words Here From the Slide" aria-label="Cloze text"></textarea>
     <textarea class="cz-text cz-front" spellcheck="true" autocapitalize="sentences" placeholder="Front" aria-label="Front"></textarea>
     <textarea class="cz-text cz-back" spellcheck="true" autocapitalize="sentences" placeholder="Back" aria-label="Back"></textarea>
-    <div class="cz-hintrow"><span class="cz-hint">Select text, then <b>${KEYS.wrap}</b></span><button class="cz-link cz-wrapbtn" type="button">Cloze</button><span class="cz-grow"></span><button class="cz-link cz-slidetext" type="button" title="Paste this slide's text">Slide Text</button></div>
+    <div class="cz-hintrow"><span class="cz-hint">Select text, then <b>${KEYS.wrap}</b></span><button class="cz-link cz-wrapbtn" type="button">Cloze</button><span class="cz-grow"></span><button class="cz-link cz-slidetext" type="button" title="Paste this slide's text">Add All Text</button></div>
     <input class="cz-extra" type="text" placeholder="Extra" enterkeyhint="done" aria-label="Extra">
     <label class="cz-check" title="Slide goes under the answer"><input type="checkbox" checked><span>Add Slide as Extra</span></label>
     <div class="cz-foot"><span class="cz-status" role="status"></span><button class="cz-cancel hidden" type="button">Cancel</button><button class="cz-add" type="button"></button></div>
@@ -70,10 +70,11 @@ function build() {
   // what to make of a selection on the slide, beside it
   const bar = document.createElement("div");
   bar.className = "cz-words hidden";
-  bar.innerHTML = '<button type="button" data-take="cloze">Cloze</button><button type="button" data-take="front">Front</button><button type="button" data-take="back">Back</button>';
+  bar.innerHTML = '<span class="cz-grip"><svg viewBox="0 0 8 14" aria-hidden="true"><path d="M2 2h0M6 2h0M2 7h0M6 7h0M2 12h0M6 12h0"/></svg>Drag</span><button type="button" data-take="cloze">Cloze</button><button type="button" data-take="front">Front</button><button type="button" data-take="back">Back</button>';
   bar.addEventListener("pointerdown", (e) => e.preventDefault());
   bar.addEventListener("click", (e) => { const b = e.target.closest("[data-take]"); if (b) take(b.dataset.take); });
   stage.append(bar);
+  gripDrags(bar.firstElementChild);
 
   const q = (s) => side.querySelector(s);
   els = {
@@ -153,14 +154,39 @@ const actions = () => (!editing ? ["cloze", "front", "back"] : kind === "cloze" 
 export function wordsSelected() {
   if (!els) return;
   const on = !!ed.words()[1].length && !els.ghost;
-  els.bar.classList.toggle("hidden", !on);
+  // hidden, the handle would lose the drag it is in the middle of
+  if (!gripping) els.bar.classList.toggle("hidden", !on);
+  for (const f of [els.text, els.front, els.back]) f.classList.toggle("ready", !!ed.words()[1].length);
   if (!on) return;
-  for (const b of els.bar.children) b.classList.toggle("hidden", !actions().includes(b.dataset.take));
+  for (const b of els.bar.querySelectorAll("[data-take]")) b.classList.toggle("hidden", !actions().includes(b.dataset.take));
   const r = ed.wordsRect(), w = els.bar.offsetWidth, h = els.bar.offsetHeight, W = els.stage.clientWidth, H = els.stage.clientHeight;
   const gap = matchMedia("(pointer: coarse)").matches ? 24 : 6;   // room for a finger on the selection
   const below = r.bottom + gap;
   els.bar.style.left = `${Math.max(6, Math.min((r.left + r.right) / 2 - w / 2, W - w - 6))}px`;
   els.bar.style.top = `${Math.max(6, below + h > H - 6 ? r.top - gap - h : below)}px`;
+}
+// The handle that says the selection can be dragged, and drags it.
+let gripping = false;
+function gripDrags(grip) {
+  let from = null;
+  grip.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    from = [e.clientX, e.clientY];
+    grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (!from || (!gripping && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 4)) return;
+    gripping = true;
+    sliding(e.clientX, e.clientY);
+  });
+  const end = (e) => {
+    const was = gripping;
+    from = null;
+    gripping = false;
+    if (was) dropped(...(e.type === "pointerup" ? [e.clientX, e.clientY] : [-1, -1]));
+  };
+  grip.addEventListener("pointerup", end);
+  grip.addEventListener("pointercancel", end);
 }
 export function noWords() { if (isOpen()) say("No text to select on this slide.", false); }
 

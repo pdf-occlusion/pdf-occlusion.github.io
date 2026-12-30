@@ -53,7 +53,7 @@ const PEEK_ALPHA = 45;
 const SEL_BORDER = [110, 90, 168, 255];
 const HANDLE_OUTLINE = [255, 255, 255, 240];
 const BAND_FILL = [131, 110, 170, 40], BAND_BORDER = [131, 110, 170, 220];
-const WORD_SEL = [131, 110, 170, 85];
+const WORD_SEL = [131, 110, 170, 85], WORD_LINE = [110, 90, 168, 200];
 const SCAN_SHADE = [0, 0, 0, 90], SCAN_BORDER = [131, 110, 170, 240];
 const BADGE_BG = [0, 0, 0, 120], BADGE_FG = [255, 255, 255, 230];
 const ANNOT_HINT = [131, 110, 170, 150];
@@ -919,7 +919,7 @@ function draw() {
     svgAdd(svg, "rect", { x: band[0], y: band[1], width: band[2], height: band[3], fill: "#fff", stroke: rgba(ANNOT_HINT), "stroke-width": 1, "stroke-dasharray": dash(1) });
   }
   for (const [x0, y0, x1, y1] of T.highlight(ed.words, ed.wordSel)) {
-    svgAdd(svg, "rect", { x: x0 * z, y: y0 * z, width: (x1 - x0) * z, height: (y1 - y0) * z, fill: rgba(WORD_SEL) });
+    svgAdd(svg, "rect", { x: x0 * z, y: y0 * z, width: (x1 - x0) * z, height: (y1 - y0) * z, fill: rgba(WORD_SEL), stroke: rgba(WORD_LINE), "stroke-width": 1 });
   }
   // what each crop's cards will show, outlined as it was dragged
   for (const c of cropsHere()) {

@@ -507,43 +507,50 @@ function paintDetect(p, art, t, k) {
   cursor(p, cur, fade * (1 - ph(t, 0.64, 0.72)), down);
 }
 
+// words are selected on the slide, slid into the panel, and hidden there
 function paintCloze(p, art, t, k) {
-  const s = slideRect(art);
+  const s = adjusted(art, 8, 14, -62, -14);
+  const panel = R(right(s) + 8, s.y, 46, s.h);
   slide(p, s, k);
-  bar(p, U(s, ...TITLE), k.title);
-  const words = [[0.14, 0.22, 0.12, 0.18], [0.20, 0.12, 0.26], [0.16, 0.24]];
-  const m = io(ph(t, 0.22, 0.44)) * (1 - io(ph(t, 0.82, 0.96)));
-  const h = 0.085;
-  words.forEach((ws, row) => {
-    let x = 0.08;
-    const y = 0.34 + row * 0.19;
-    ws.forEach((w, col) => {
-      const r = U(s, x, y, w, h);
-      if (row === 0 && col === 1) {
-        bar(p, scaled(r, 1 - 0.25 * m), A(k.bar, 1 - m));
-        if (m > 0) {
-          const cy = center(r).y;
-          const hh = (r.h * 1.9) / 2;
-          const spread = 2.5 * (1 - m);
-          p.setPen(pen(A(k.accent, m), 1.4, "round", "round"));
-          p.setBrush(null);
-          const lx = r.x + spread, rx = right(r) - spread;
-          p.drawPolyline([P(lx + 3, cy - hh), P(lx, cy - hh), P(lx, cy + hh), P(lx + 3, cy + hh)]);
-          p.drawPolyline([P(rx - 3, cy - hh), P(rx, cy - hh), P(rx, cy + hh), P(rx - 3, cy + hh)]);
-          p.setPen(null);
-          p.setBrush(A(k.accent, m));
-          for (const d of [-1, 0, 1]) {
-            const dm = ph(t, 0.36 + (d + 1) * 0.04, 0.44 + (d + 1) * 0.04);
-            p.setBrush(A(k.accent, Math.min(m, dm)));
-            p.drawEllipse(P(center(r).x + d * 4.2, cy), 1.25, 1.25);
-          }
-        }
-      } else {
-        bar(p, r, k.bar);
-      }
-      x += w + 0.035;
-    });
-  });
+  const fade = 1 - ph(t, 0.90, 0.99);
+  const drop = ph(t, 0.60, 0.68);
+  rrect(p, adjusted(panel, 0.5, 0.5, -0.5, -0.5), 4, k.btn, k.btn_line);
+  const over = ph(t, 0.50, 0.56) * (1 - ph(t, 0.62, 0.70));
+  if (over > 0) rrect(p, adjusted(panel, 0.5, 0.5, -0.5, -0.5), 4, A(k.band, over), A(k.accent, over), 1.4);
+  bar(p, U(s, 0.10, 0.12, 0.44, 0.08), k.title);
+  for (const [x, y, w] of [[0.10, 0.36, 0.30], [0.10, 0.56, 0.22], [0.36, 0.56, 0.20], [0.60, 0.56, 0.26], [0.10, 0.76, 0.42]]) {
+    bar(p, U(s, x, y, w, 0.08), k.bar);
+  }
+  // the selection, swept across two words
+  const a = UP(s, 0.34, 0.60), b = UP(s, 0.88, 0.60);
+  const sweep = io(ph(t, 0.14, 0.30));
+  if (sweep > 0) rrect(p, U(s, 0.34, 0.52, 0.54 * sweep, 0.16), 2, A(C(131, 110, 170, 85), fade * (1 - drop)));
+  // its text on the way to the panel
+  const grab = UP(s, 0.62, 0.60);
+  const tag = ph(t, 0.40, 0.44) * (1 - drop);
+  const at = lerpPt(grab, center(panel), io(ph(t, 0.40, 0.58)));
+  if (tag > 0) rrect(p, R(at.x - 13, at.y - 5, 26, 10), 3, A(k.accent, tag));
+  // the line in the panel, with those words hidden
+  if (drop > 0) {
+    const x = panel.x + 6, y = center(panel).y;
+    bar(p, R(x, y - 13, 32, 5), A(k.night ? k.sub : k.bar, drop * fade));
+    const [sc, pa] = pop(ph(t, 0.62, 0.76));
+    if (pa > 0) {
+      const blank = scaled(R(x, y - 3, 30, 12), sc);
+      rrect(p, blank, 3, A(k.accent, pa * fade));
+      p.setPen(null);
+      p.setBrush(A(C(255, 255, 255), pa * fade));
+      for (const d of [-1, 0, 1]) p.drawEllipse(padd(center(blank), P(d * 5, 0)), 1.2, 1.2);
+    }
+  }
+  const home = UP(s, 0.30, 1.05);
+  let cur;
+  if (t < 0.14) cur = lerpPt(home, a, io(ph(t, 0.0, 0.12)));
+  else if (t < 0.32) cur = lerpPt(a, b, sweep);
+  else if (t < 0.40) cur = lerpPt(b, grab, io(ph(t, 0.32, 0.38)));
+  else cur = padd(at, pmul(P(8, 10), io(ph(t, 0.64, 0.76))));
+  const down = Math.max(ph(t, 0.12, 0.14) * (1 - ph(t, 0.30, 0.32)), ph(t, 0.38, 0.40) * (1 - ph(t, 0.59, 0.61)));
+  cursor(p, cur, fade * (1 - ph(t, 0.78, 0.86)), down);
 }
 
 // Generate: the lecture on the left becomes, in turn, occlusion boxes, cloze
@@ -843,7 +850,7 @@ const LABELS = {
 // Create), shown as a second, smaller line.
 const LIVE_TIP = new Set(["create"]);
 
-const PERIOD = { auto: 4.5, mode_ao: 3.6, mode_oa: 3.6, text: 3.8, create: 3.0, zoom: 2.8, slides: 3.0, prev: 3.0, next: 3.0 };
+const PERIOD = { auto: 4.5, mode_ao: 3.6, mode_oa: 3.6, text: 3.8, cloze: 4.4, create: 3.0, zoom: 2.8, slides: 3.0, prev: 3.0, next: 3.0 };
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
