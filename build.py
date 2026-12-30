@@ -968,7 +968,7 @@ page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on
     </div>
     <div class="w-float w-pager hidden" id="w-pager">
       <button class="w-icon" id="w-prev" type="button" data-icon="prev" aria-label="Previous slide"></button>
-      <span class="w-pages" id="w-pages"></span>
+      <button class="w-pages" id="w-pages" type="button"></button>
       <button class="w-icon" id="w-next" type="button" data-icon="next" aria-label="Next slide"></button>
     </div>
   </div>
@@ -995,6 +995,7 @@ page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on
     <button class="w-primary" id="w-send" type="button">Send to Anki</button>
     <button class="w-secondary" id="w-download" type="button">Download Deck</button>
     <div class="w-status" id="w-create-status" role="status"></div>
+    <a class="w-textbtn hidden" id="w-get" href="https://ankiweb.net/shared/info/783821131" target="_blank" rel="noopener">Get the Add-on</a>
     <button class="w-textbtn hidden" id="w-switch" type="button">Use a Different Account</button>
   </div>
 </div>

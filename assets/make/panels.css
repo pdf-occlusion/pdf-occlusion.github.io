@@ -151,6 +151,8 @@
 .g-check input { margin: 0; accent-color: var(--w-accent); }
 .g-morerow { padding-left: 106px; margin: -2px 0; }
 .cz-win .g-link { padding: 0; border: none; background: transparent; color: var(--w-accent); font: inherit; cursor: pointer; }
+.g-paid { max-width: 580px; color: var(--w-text); line-height: 1.4; }
+.g-paid a { color: var(--w-accent); white-space: nowrap; }
 .g-foot { display: flex; align-items: center; gap: 8px; }
 .g-meter { flex: 1 1 auto; min-width: 220px; min-height: 30px; display: flex; align-items: center; }
 .g-pill {

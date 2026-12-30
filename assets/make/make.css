@@ -180,7 +180,7 @@ html.mk-html main.wide { max-width: none; padding: 0; }
 .w-pager { right: 14px; display: inline-flex; align-items: center; padding: 3px; border-radius: 8px; background: var(--w-seg); }
 .w-pager .w-icon { width: 26px; height: 26px; padding: 0; }
 .w-pager .w-icon svg.i { width: 16px; height: 16px; }
-.w-pages { min-width: 78px; text-align: center; color: var(--w-sub); font-size: 14px; font-variant-numeric: tabular-nums; }
+.w-pages { padding: 4px 0; border: none; border-radius: 6px; background: transparent; cursor: default; min-width: 78px; text-align: center; color: var(--w-sub); font-size: 14px; font-variant-numeric: tabular-nums; }
 .w-modes .w-segbtn svg { width: 22px; height: 22px; }
 
 /* ---- popovers and menus */
@@ -242,6 +242,9 @@ html.mk-html main.wide { max-width: none; padding: 0; }
 .w-status:empty { display: none; }
 .w-status.warn { color: var(--w-text); text-align: left; line-height: 1.4; }
 .w-create-pop .w-textbtn { align-self: center; padding: 2px 6px; border: none; background: transparent; color: var(--w-accent); font-size: 12px; }
+.w-create-pop a.w-textbtn { text-decoration: none; }
+/* no linked Anki: the deck file is the way that works now, so it comes first */
+.w-create-pop.file-first #w-download { order: -1; }
 .w-create-pop .w-textbtn:hover { text-decoration: underline; }
 .g-icon { width: 16px; height: 16px; }
 
@@ -268,8 +271,19 @@ html.mk-html main.wide { max-width: none; padding: 0; }
   .w-top { grid-template-columns: 1fr auto; padding: 0 10px 0 6px; gap: 8px; }
   .w-top > .w-seg { display: none; }
   .w-zoom { display: none; }
-  .w-create { padding: 0 14px; }
-  .w-rail { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; box-shadow: 4px 0 18px rgba(0, 0, 0, 0.12); }
+  /* words without icons, the count beside the word, and finger-sized targets, so the lecture's name fits */
+  .w-top { gap: 6px; padding: 0 8px 0 4px; }
+  .w-left { gap: 0; }
+  .w-right { gap: 6px; }
+  .w-left .w-icon { width: 36px; height: 36px; padding: 6px; flex: 0 0 auto; }
+  .w-home { margin-right: 0; }
+  #w-rail-btn { display: none; }
+  .w-title { height: 36px; box-sizing: border-box; }
+  .w-generate, .w-create { height: 36px; padding: 0 12px; font-size: 14px; }
+  .w-generate svg.i, .w-create svg.i { display: none; }
+  .w-badge { position: static; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border: none; border-radius: 9px; box-sizing: border-box; font-size: 11px; line-height: 18px; }
+  .w-pages { cursor: pointer; height: 28px; }
+  .w-rail { position: absolute; z-index: 41; top: 0; bottom: 0; left: 0; box-shadow: 4px 0 18px rgba(0, 0, 0, 0.12); }
   .w-body { position: relative; }
   .w-float { bottom: calc(10px + env(safe-area-inset-bottom)); }
   .w-modes { left: 8px; }
@@ -279,4 +293,5 @@ html.mk-html main.wide { max-width: none; padding: 0; }
   .w-tools-low { display: inline-flex !important; left: 50%; transform: translateX(-50%); bottom: calc(58px + env(safe-area-inset-bottom)); }
 }
 .w [hidden] { display: none !important; }
+@media (max-width: 350px) { .w-home { display: none; } }
 @media (max-width: 380px) { .w-pages { min-width: 46px; font-size: 13px; } }

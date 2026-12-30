@@ -182,6 +182,7 @@ function openDialog(ed) {
       ${MORE.map(([k, l, opts]) => `<label class="g-label" for="g-${k}">${l}</label><div class="g-cell"><select class="g-select" id="g-${k}" data-key="${k}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>`).join("")}
       <span></span><div class="g-cell"><label class="g-check"><input type="checkbox" class="g-skip"><span>Skip Title, Objective and Reference Slides</span></label></div>
     </div>
+    <div class="g-paid hidden">Generate on the website uses paid credits. Free credits work in the Anki add-on. <a href="${ANKIWEB}" target="_blank" rel="noopener">Get the Add-on</a></div>
     <div class="g-foot">
       <div class="g-meter"></div>
       <button class="g-topup w-secondary hidden" type="button">Buy Credits</button>
@@ -287,7 +288,9 @@ function openDialog(ed) {
     $(".g-meter").innerHTML = `<span class="g-pill ${col}">${fmt(need)} Credit${need !== 1 ? "s" : ""}</span>`;
     $(".g-countnote").textContent = make === "quiz" ? `${fmt(need)} credits` : "";
     captions(make, scope);
-    $(".g-topup").classList.toggle("hidden", !short);
+    // said before sign-in, and again when the credits don't cover the run
+    $(".g-paid").classList.toggle("hidden", st.signed && !short);
+    $(".g-topup").classList.toggle("hidden", st.signed && !short);
     const names = { occlusion: "Make Boxes", atomic: "Make Cards", quiz: "Make Quiz" };
     const start = $(".g-start");
     start.title = names[make];

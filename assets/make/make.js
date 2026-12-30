@@ -2469,6 +2469,7 @@ async function checkAccount() {
   account = { uid: user.uid, email: me.email || user.email || "", linked: (me.devices || []).length > 0 };
   return account;
 }
+const NEEDS_LINK = "Send to Anki needs the PDF Occlusion add-on, signed in with the same Google account. Download Deck works without it.";
 const UNLINKED = (email) => `${email || "This account"} isn't linked to Anki yet. In Anki, open PDF Occlusion, click Generate, then Sign In and choose this same Google account.`;
 
 function showCreate() {
@@ -2483,9 +2484,15 @@ function showCreate() {
   else if (sent?.status === "waiting" && !sent.dirty) { btn.textContent = "Waiting for Anki"; btn.disabled = true; }
   else if (sent?.status === "waiting") btn.textContent = "Send Changes";
   else btn.textContent = "Send to Anki";
-  $("w-create-status").textContent = !acct ? "" : !acct.linked ? UNLINKED(acct.email)
+  // without a linked Anki, sending can't work yet: say so before sign-in, and put the deck file first
+  const fileFirst = !user || (!!acct && !acct.linked);
+  btn.parentElement.classList.toggle("file-first", fileFirst);
+  btn.className = fileFirst ? "w-secondary" : "w-primary";
+  $("w-download").className = fileFirst ? "w-primary" : "w-secondary";
+  $("w-get").classList.toggle("hidden", !fileFirst);
+  $("w-create-status").textContent = !user ? NEEDS_LINK : !acct ? "" : !acct.linked ? UNLINKED(acct.email)
     : sent?.status === "waiting" ? `${NEEDS_ADDON} Signed in as ${acct.email}.` : `Signed in as ${acct.email}`;
-  $("w-create-status").classList.toggle("warn", !!acct && !acct.linked);
+  $("w-create-status").classList.toggle("warn", fileFirst);
   $("w-create-status").classList.remove("err");
   $("w-download").disabled = false;
   popUnder($("w-pop-create"), $("w-create"), "right");
@@ -2647,7 +2654,7 @@ async function download() {
   const btn = $("w-download"), status = $("w-create-status");
   btn.disabled = true;
   status.textContent = "";
-  status.classList.remove("err");
+  status.classList.remove("err", "warn");
   saveTitle();
   const doc = ed.doc;
   try {
@@ -2758,6 +2765,8 @@ function wire() {
   document.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) addFile(f); });
 
   $("w-rail-btn").addEventListener("click", () => toggleRail());
+  // phones have no slides button in the top bar: the page count opens the list
+  $("w-pages").addEventListener("click", () => { if (matchMedia("(max-width: 760px)").matches) toggleRail(); });
   $("w-title").addEventListener("click", () => { if (openPop?.id === "w-pop-title") closePops(); else showTitle(); });
   $("w-pop-title").addEventListener("submit", (e) => { e.preventDefault(); closePops(); });
   // the lecture name follows the field as it is typed
