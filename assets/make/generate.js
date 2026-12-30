@@ -1,5 +1,4 @@
-// The add-on's Generate (auto_occlude.py: AutoOccludeDialog, _CreditMeter,
-// Run; pdf_occlusion_dialog.py: _open_auto_occlude, _auto_page_boxes,
+// The add-on's Generate (auto_occlude.py: GeneratePanel, Run; pdf_occlusion_dialog.py: _open_auto_occlude, _auto_page_boxes,
 // _auto_page_cards, _auto_finished): what to make from the lecture and how,
 // then the run. Slides are prepared here (image, text layer, text recognition
 // for pictures, the marked image), sent to the server in batches, and the
@@ -34,7 +33,11 @@ const DEFAULTS = {
   show_more: false,
 };
 const SENT = ["density", "labels", "text", "tables", "skip_admin", "custom"];
-const MAKES = [["occlusion", "Boxes"], ["atomic", "Cards"], ["quiz", "Quiz"]];
+const MAKES = [
+  ["occlusion", "Boxes", "Hide the labels on each slide"],
+  ["atomic", "Cards", "Fill in one missing word"],
+  ["quiz", "Quiz", "Exam questions with answers"],
+];
 const CARD_STYLES = [
   ["complete", "Complete", ""],
   ["essentials", "Essentials", "Only what exams test most; skip anything secondary."],
@@ -105,41 +108,31 @@ const creditsLeft = (b) => {
 const pyRound = V.pyRound;
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-// ------------------------------------------------------------------ drawings (_preview, _go_icon, _initial_icon)
+// ------------------------------------------------------------------ an example of each thing it makes
 
-const INK = "rgb(58,58,60)", SOFT = "rgba(58,58,60,0.431)", MASKC = "rgb(124,124,128)", ACC = "rgb(110,90,168)";
-const ln = (x, y, ws, gap = 6, col = SOFT, w = 1.6) => ws.map((ww, k) => `<line x1="${Math.trunc(x)}" y1="${Math.trunc(y + k * gap)}" x2="${Math.trunc(x + ww)}" y2="${Math.trunc(y + k * gap)}" stroke="${col}" stroke-width="${w}"/>`).join("");
-const PREVIEW = {
-  occlusion: `<rect x="5" y="11" width="46" height="34" rx="3" fill="none" stroke="${INK}" stroke-width="1.6"/>`
-    + `<circle cx="18.5" cy="27.5" r="7.5" fill="none" stroke="${SOFT}" stroke-width="1.4"/>`
-    + `<rect x="30" y="18" width="18" height="5" fill="${MASKC}"/><rect x="30" y="26" width="14" height="5" fill="${ACC}"/><rect x="30" y="34" width="17" height="5" fill="${MASKC}"/>`,
-  atomic: `<rect x="12" y="9" width="36" height="32" rx="4" fill="none" stroke="${SOFT}" stroke-width="1.4"/>`
-    + `<rect x="6" y="15" width="36" height="32" rx="4" fill="none" stroke="${INK}" stroke-width="1.6"/>`
-    + ln(12, 25, [24]) + ln(12, 33, [6])
-    + `<rect x="21" y="29.5" width="16" height="7" rx="2" fill="rgba(110,90,168,0.235)" stroke="${ACC}" stroke-width="1.4"/>`
-    + [25.5, 29, 32.5].map((x) => `<circle cx="${x}" cy="33" r="0.9" fill="${ACC}"/>`).join("")
-    + ln(40, 33, [2]) + ln(12, 41, [18]),
-  quiz: ln(9, 11, [38, 30], 5, INK)
-    + [0, 1, 2, 3].map((k) => {
-      const y = 25 + k * 7.5;
-      return `<circle cx="11.5" cy="${y}" r="2.5" fill="${k === 2 ? ACC : "none"}" stroke="${INK}" stroke-width="1.2"/>` + ln(18, y, [24 - (k % 2) * 6]);
-    }).join(""),
+const EXAMPLE = {
+  occlusion: '<img src="/assets/make/example-boxes.png" alt="">',
+  atomic: '<span class="g-paper">The <span class="g-cz">[...]</span> is where ribosomes begin to be built.</span>',
+  quiz: '<span class="g-paper">A cell cannot make ribosomes. Which part has failed?<span class="g-opt">Golgi apparatus</span><span class="g-opt on">Nucleolus</span></span>',
 };
-const preview = (kind) => `<svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true" stroke-linecap="square">${PREVIEW[kind]}</svg>`;
-const GO = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4.4 10h10.8M10.4 5.2l5.2 4.8-5.2 4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// ------------------------------------------------------------------ the window
+// ------------------------------------------------------------------ the panel
 
-let open = null;       // the dialog, while it is up
+let open = null;       // the panel, while it is up
 let running = null;    // the run, while it goes
+let hooked = false;
 
 export function toggle(editor) {
   if (running) return;
-  if (open) { open.reject(); return; }
+  if (open) { open.close(); return; }
   if (!editor.doc || editor.readOnly) return;
   loadCss();
+  if (!hooked) { hooked = true; editor.onSlide(changed); }
   openDialog(editor);
 }
+
+// the slide on show, its boxes or the PDF changed (make.js)
+export function changed() { open?.changed(); }
 
 function scopePages(ed, scope, make = "occlusion", first = 0) {
   const n = ed.doc.pageCount;
@@ -152,51 +145,48 @@ function scopePages(ed, scope, make = "occlusion", first = 0) {
 }
 
 function openDialog(ed) {
-  const hasNotes = !!ed.doc.notes;
-  const counts = { empty: scopePages(ed, "empty").length, current: 1, all: ed.doc.pageCount };
+  const doc = ed.doc, all = doc.pageCount;
+  const hasNotes = !!doc.notes;
   const s = settings();
   const st = {
     make: MAKES.some(([v]) => v === s.make) ? s.make : "occlusion",
     balance: null, signed: !!ed.user, trial: 0,
+    scope: s.scope, ticked: new Set(),       // ticked: the slides chosen one by one (scope "picked")
   };
-  const w = windowBox("Generate", { cls: "g-win", onClose: () => reject() });
   const root = document.createElement("div");
-  root.className = "g-dlg";
+  root.className = "g-panel";
+  root.setAttribute("role", "region");
+  root.setAttribute("aria-label", "Generate");
   root.innerHTML = `
     <div class="g-head">
-      <div class="g-side"></div>
-      <div class="g-tiles">${MAKES.map(([v, l]) => `<button class="g-tile" type="button" data-make="${v}">${preview(v)}<span>${l}</span></button>`).join("")}</div>
-      <div class="g-side g-corner">
-        <div class="g-who hidden"><button class="g-acct" type="button" aria-label="Account"></button><span class="g-badge hidden"></span></div>
-        <button class="g-signin w-secondary hidden" type="button">Sign In</button>
+      <span class="g-title">Generate</span>
+      <button class="g-who hidden" type="button" aria-label="Account"><span class="g-badge hidden"></span><span class="g-acct"></span></button>
+      <button class="g-x" type="button" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    </div>
+    <div class="g-scroll">
+      <div class="g-tiles" role="group" aria-label="What to make">${MAKES.map(([v, l, d]) => `<button class="g-tile" type="button" data-make="${v}"><span class="g-ex" aria-hidden="true">${EXAMPLE[v]}</span><span class="g-what"><b>${l}</b><span>${d}</span></span></button>`).join("")}</div>
+      <div class="g-row" data-row="scope"><div class="g-line"><span>Slides</span><span class="g-note" data-note="scope"></span></div><div class="g-seg" data-seg="scope"></div><div class="g-strip hidden"></div></div>
+      <div class="g-row" data-row="density"><div class="g-line"><span>Amount</span><span class="g-note" data-note="density"></span></div><div class="g-seg" data-seg="density"></div></div>
+      <div class="g-row" data-row="card_style"><div class="g-line"><span>Style</span><span class="g-note" data-note="card_style"></span></div><div class="g-seg" data-seg="card_style"></div></div>
+      <div class="g-row" data-row="quiz_style"><label class="g-line" for="g-quizstyle"><span>Style</span></label><select class="g-select" id="g-quizstyle">${QUIZ_STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select><div class="g-note" data-note="quiz_style"></div></div>
+      <div class="g-row g-inline" data-row="quiz_count"><label for="g-count">Questions</label><input class="g-count" id="g-count" type="number" inputmode="numeric" min="${QUIZ_COUNT[0]}" max="${QUIZ_COUNT[1]}"></div>
+      <label class="g-check" data-row="notes"><input type="checkbox" class="g-notes"><span>Use the Notes PDF</span></label>
+      <button class="g-link" type="button"></button>
+      <div class="g-more">
+        ${MORE.map(([k, l, opts]) => `<div class="g-row"><label class="g-line" for="g-${k}"><span>${l}</span></label><select class="g-select" id="g-${k}" data-key="${k}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>`).join("")}
+        <label class="g-check"><input type="checkbox" class="g-skip"><span>Skip Title, Objective and Reference Slides</span></label>
       </div>
+      <textarea class="g-custom" rows="1" spellcheck="true"></textarea>
     </div>
-    <div class="g-rule"></div>
-    <div class="g-grid">
-      <label class="g-label" data-row="scope">Slides</label><div class="g-cell" data-row="scope"><div class="g-segwrap"><div class="g-seg" data-seg="scope"></div><span class="g-note"></span></div></div>
-      <label class="g-label" data-row="density">Amount</label><div class="g-cell" data-row="density"><div class="g-segwrap"><div class="g-seg" data-seg="density"></div><span class="g-note"></span></div></div>
-      <label class="g-label" data-row="card_style">Style</label><div class="g-cell" data-row="card_style"><div class="g-segwrap"><div class="g-seg" data-seg="card_style"></div><span class="g-note"></span></div></div>
-      <label class="g-label g-top" data-row="quiz_style">Style</label><div class="g-cell" data-row="quiz_style"><div class="g-segwrap below"><div class="g-seg" data-seg="quiz_style"></div><span class="g-note"></span></div></div>
-      <label class="g-label" data-row="quiz_count" for="g-count">Questions</label><div class="g-cell g-countrow" data-row="quiz_count"><input class="g-count" id="g-count" type="number" inputmode="numeric" min="${QUIZ_COUNT[0]}" max="${QUIZ_COUNT[1]}"><span class="g-note g-countnote"></span></div>
-      <label class="g-label" data-row="notes"></label><div class="g-cell" data-row="notes"><label class="g-check"><input type="checkbox" class="g-notes"><span>Use the Notes PDF</span></label></div>
-      <label class="g-label g-top" data-row="custom" for="g-custom">Instructions</label><div class="g-cell" data-row="custom"><textarea class="g-custom" id="g-custom" spellcheck="true"></textarea></div>
-    </div>
-    <div class="g-morerow"><button class="g-link" type="button"></button></div>
-    <div class="g-more g-grid">
-      ${MORE.map(([k, l, opts]) => `<label class="g-label" for="g-${k}">${l}</label><div class="g-cell"><select class="g-select" id="g-${k}" data-key="${k}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>`).join("")}
-      <span></span><div class="g-cell"><label class="g-check"><input type="checkbox" class="g-skip"><span>Skip Title, Objective and Reference Slides</span></label></div>
-    </div>
-    <div class="g-paid hidden"><span class="g-paidtext"></span> <a href="${ANKIWEB}" target="_blank" rel="noopener">Get the Add-on</a></div>
     <div class="g-foot">
-      <div class="g-meter"></div>
-      <button class="g-topup w-secondary hidden" type="button">Buy Credits</button>
-      <button class="g-start w-primary" type="button">${GO}</button>
+      <div class="g-paid hidden"><span class="g-paidtext"></span> <a href="${ANKIWEB}" target="_blank" rel="noopener">Get the Add-on</a></div>
+      <button class="g-start w-primary" type="button"></button>
+      <div class="g-cost"><span class="g-need"></span><span class="g-left"></span></div>
     </div>`;
-  w.body.appendChild(root);
   const $ = (sel) => root.querySelector(sel);
   const segs = {};
 
-  function seg(name, options, current) {
+  function seg(name, options, current, onPick = refresh) {
     const box = $(`[data-seg="${name}"]`);
     box.replaceChildren();
     for (const [v, l] of options) {
@@ -206,29 +196,33 @@ function openDialog(ed) {
       b.textContent = l;
       b.dataset.value = v;
       b.classList.toggle("on", v === current);
-      b.addEventListener("click", () => { for (const x of box.children) x.classList.toggle("on", x === b); refresh(); });
+      b.addEventListener("click", () => { for (const x of box.children) x.classList.toggle("on", x === b); onPick(v); });
       box.appendChild(b);
     }
     segs[name] = box;
   }
   const picked = (name, dflt) => segs[name]?.querySelector(".on")?.dataset.value ?? dflt;
-  const note = (name) => $(`[data-seg="${name}"]`).nextElementSibling;
-  const showRow = (key, on) => { for (const el of root.querySelectorAll(`[data-row="${key}"]`)) el.classList.toggle("hidden", !on); };
+  const note = (name, text) => { $(`[data-note="${name}"]`).textContent = text; };
+  const showRow = (key, on) => $(`[data-row="${key}"]`).classList.toggle("hidden", !on);
 
   seg("density", DENSITY[2], s.density);
   seg("card_style", CARD_STYLES.map(([v, n]) => [v, n]), CARD_STYLES.some(([v]) => v === s.card_style) ? s.card_style : "complete");
-  seg("quiz_style", QUIZ_STYLES.map(([v, n]) => [v, n]), QUIZ_STYLES.some(([v]) => v === s.quiz_style) ? s.quiz_style : "step1");
+  const quizStyle = $("#g-quizstyle");
+  quizStyle.value = QUIZ_STYLES.some(([v]) => v === s.quiz_style) ? s.quiz_style : "step1";
+  quizStyle.addEventListener("change", refresh);
   const count = $(".g-count");
   count.value = String(Math.trunc(Number(s.quiz_count) || 20));
   count.addEventListener("input", refresh);
-  count.addEventListener("change", () => { count.value = String(Math.max(QUIZ_COUNT[0], Math.min(QUIZ_COUNT[1], Math.trunc(Number(count.value) || QUIZ_COUNT[0])))); refresh(); });
+  count.addEventListener("change", () => { count.value = String(qCount()); refresh(); });
   const notes = $(".g-notes");
   notes.checked = !!s.use_notes && hasNotes;
+  // one line until there is more to show: the settings above do the work, this only adds to them
   const custom = $(".g-custom");
   custom.value = s.custom || "";
-  custom.addEventListener("input", refresh);
+  const grow = () => { custom.style.height = "auto"; custom.style.height = `${Math.min(custom.scrollHeight + 2, 120)}px`; };
+  custom.addEventListener("input", () => { grow(); refresh(); });
   const combos = {};
-  for (const sel of root.querySelectorAll(".g-select")) {
+  for (const sel of root.querySelectorAll(".g-select[data-key]")) {
     const k = sel.dataset.key;
     const values = [...sel.options].map((o) => o.value);
     sel.value = values.includes(s[k]) ? s[k] : values[0];
@@ -240,93 +234,158 @@ function openDialog(ed) {
   const showMore = (on) => { more.classList.toggle("hidden", !on); moreBtn.textContent = on ? "Fewer Settings" : "More Settings"; };
   moreBtn.addEventListener("click", () => showMore(more.classList.contains("hidden")));
 
-  for (const t of root.querySelectorAll(".g-tile")) t.addEventListener("click", () => setMake(t.dataset.make));
+  // -------------------------------------------------------------- the slides
 
-  function setMake(make, scope = null) {
-    st.make = make;
-    const boxes = make === "occlusion", cards = make === "atomic", quiz = make === "quiz";
-    for (const t of root.querySelectorAll(".g-tile")) t.classList.toggle("on", t.dataset.make === make);
-    const keep = scope || picked("scope", null);
+  const boxed = (i) => (doc.boxes[String(i)] || []).length > 0;
+  // the slides this run would use, as chosen by the buttons or by the ticks
+  function slides() {
+    if (st.make === "quiz") return scopePages(ed, "all");
+    if (st.scope === "picked") return [...st.ticked].sort((a, b) => a - b);
+    return scopePages(ed, st.scope, st.make, st.trial);
+  }
+  function scopeRow() {
+    const boxes = st.make === "occlusion";
     const options = boxes ? [["current", "This Slide"], ["empty", "Unboxed"], ["all", "All"]] : [["current", "This Slide"], ["all", "All"]];
     // free slides left, and more slides than that to do: offer exactly the free ones
-    const free = quiz ? 0 : scopePages(ed, "free", make, st.trial).length;
-    if (free > 1 && free < counts[boxes ? "empty" : "all"]) options.splice(1, 0, ["free", `First ${free}`]);
-    counts.free = free;
-    const values = options.map(([v]) => v);
-    seg("scope", options, values.includes(keep) ? keep : (boxes ? "empty" : "all"));
-    showRow("scope", !quiz);
+    const free = st.make === "quiz" || creditsLeft(st.balance) ? 0 : scopePages(ed, "free", st.make, st.trial).length;
+    if (free && free < scopePages(ed, boxes ? "empty" : "all").length) options.splice(1, 0, ["free", `${free} Free`]);
+    if (st.scope !== "picked" && !options.some(([v]) => v === st.scope)) st.scope = boxes ? "empty" : "all";
+    seg("scope", options, st.scope, (v) => { st.scope = v; refresh(); });
+  }
+  function tick(i) {
+    st.ticked = new Set(slides());
+    if (!st.ticked.delete(i)) st.ticked.add(i);
+    st.scope = "picked";
+    scopeRow();
+    refresh();
+  }
+
+  // a tick on each slide in the list at the left; without the list (a phone, or it is hidden), a row of slides here
+  const rail = document.getElementById("w-rail"), strip = $(".g-strip");
+  const ticks = [];
+  function tickMark(i) {
+    const t = document.createElement("span");
+    t.className = "g-tick";
+    t.setAttribute("role", "checkbox");
+    t.setAttribute("aria-label", `Use slide ${i + 1}`);
+    t.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.3 2.3 4.7-5.3"/></svg>';
+    ticks.push([i, t]);
+    return t;
+  }
+  for (const b of rail.querySelectorAll(".w-thumb")) {
+    const i = Number(b.dataset.page), t = tickMark(i);
+    t.addEventListener("click", (e) => { e.stopPropagation(); tick(i); });
+    b.firstElementChild.appendChild(t);
+  }
+  let seen = null;
+  function buildStrip() {
+    if (seen) return;
+    seen = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) {
+        seen.unobserve(e.target);
+        const c = e.target.querySelector("canvas");
+        // at the size it is shown, not the slide's own
+        ed.pdf.getPage(Number(e.target.dataset.page) + 1).then((p) => {
+          const w = p.getViewport({ scale: 1 }).width, vp = p.getViewport({ scale: 200 / w });
+          c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+          return p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+        }).catch(() => {});
+      }
+    }, { root: strip, rootMargin: "0px 300px" });
+    for (let i = 0; i < all; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "g-mini";
+      b.dataset.page = i;
+      b.innerHTML = "<canvas></canvas>";
+      b.appendChild(tickMark(i));
+      b.addEventListener("click", () => tick(i));
+      strip.appendChild(b);
+      seen.observe(b);
+    }
+  }
+  function placeTicks() {
+    const need = innerWidth <= 760 || rail.classList.contains("hidden");
+    if (need) buildStrip();
+    strip.classList.toggle("hidden", !need);
+    refresh();
+  }
+  const railSeen = new MutationObserver(placeTicks);
+
+  // -------------------------------------------------------------- state
+
+  for (const t of root.querySelectorAll(".g-tile")) t.addEventListener("click", () => setMake(t.dataset.make));
+
+  function setMake(make) {
+    st.make = make;
+    const boxes = make === "occlusion", cards = make === "atomic", quiz = make === "quiz";
+    for (const t of root.querySelectorAll(".g-tile")) { t.classList.toggle("on", t.dataset.make === make); t.setAttribute("aria-pressed", String(t.dataset.make === make)); }
+    scopeRow();
+    showRow("scope", !quiz);     // a quiz is always made from the whole lecture
     showRow("density", boxes);
     showRow("card_style", cards);
     showRow("quiz_style", quiz);
     showRow("quiz_count", quiz);
     showRow("notes", hasNotes && !quiz);
     moreBtn.classList.toggle("hidden", !boxes);
-    if (!boxes) more.classList.add("hidden");
-    if (quiz) {
+    if (!boxes) showMore(false);
+    if (quiz && Math.trunc(Number(settings().quiz_count) || 0) === DEFAULTS.quiz_count) {
       // a starting point that fits the lecture: about one question per two slides
-      const n = counts.all;
-      if (n && Math.trunc(Number(settings().quiz_count) || 0) === DEFAULTS.quiz_count) count.value = String(Math.max(10, Math.min(QUIZ_COUNT[1], pyRound(n / 2))));
+      count.value = String(Math.max(10, Math.min(QUIZ_COUNT[1], pyRound(all / 2))));
     }
     refresh();
   }
 
-  const qCount = () => Math.max(QUIZ_COUNT[0], Math.min(QUIZ_COUNT[1], Math.trunc(Number(count.value) || QUIZ_COUNT[0])));
+  function qCount() { return Math.max(QUIZ_COUNT[0], Math.min(QUIZ_COUNT[1], Math.trunc(Number(count.value) || QUIZ_COUNT[0]))); }
 
   function refresh() {
     st.signed = !!ed.user;
-    const b = st.balance || {};
+    const b = st.balance || {}, make = st.make, quiz = make === "quiz";
+    const left = st.signed ? creditsLeft(st.balance) : null;
     $(".g-who").classList.toggle("hidden", !st.signed);
-    $(".g-signin").classList.toggle("hidden", st.signed);
-    const bal = st.signed ? creditsLeft(st.balance) : null;
-    const badge = $(".g-badge");
-    badge.classList.toggle("hidden", bal === null);
-    if (bal !== null) { badge.textContent = fmt(bal); badge.title = `${fmt(bal)} credits`; }
+    $(".g-badge").classList.toggle("hidden", left === null);
+    if (left !== null) { $(".g-badge").textContent = fmt(left); $(".g-badge").title = `${fmt(left)} credits`; }
     if (st.signed) $(".g-acct").textContent = ((ed.user.email || "?")[0] || "?").toUpperCase();
-    const make = st.make;
-    const scope = make === "quiz" ? "all" : picked("scope", "all");
-    const n = counts[scope] || 0;
-    const q = qCount();
-    const costs = b.credit_costs || {};
-    const need = make === "quiz" ? q * Math.trunc(costs.question ?? 2) : n * Math.trunc(costs.slide ?? 1);
-    const left = bal;
-    // free slides cover the run when the paid credits don't
-    const trial = make !== "quiz" && need > 0 && need <= st.trial && !(left !== null && need <= left);
-    const short = st.signed && left !== null && need > left && !trial;
-    // the pill: how many this run uses (the add-on shows a new account's free credits when signed out;
-    // the website has none to give, so it shows the cost)
-    const col = short ? "short" : "";
-    $(".g-meter").innerHTML = `<span class="g-pill ${col}">${trial ? `${fmt(need)} Free Slide${need !== 1 ? "s" : ""}` : `${fmt(need)} Credit${need !== 1 ? "s" : ""}`}</span>`;
-    $(".g-countnote").textContent = make === "quiz" ? `${fmt(need)} credits` : "";
-    captions(make, scope);
-    // said before sign-in, and again when the credits don't cover the run
-    const slidesN = `${st.trial} slide${st.trial !== 1 ? "s" : ""}`;
-    $(".g-paidtext").textContent = !st.trial ? "Generate on the website uses paid credits. Free credits work in the Anki add-on."
-      : st.signed ? `You can make ${slidesN} free here. More slides, and quizzes, use paid credits.`
-      : `Sign in and make ${slidesN} free here. More slides, and quizzes, use paid credits.`;
-    $(".g-paid").classList.toggle("hidden", st.signed && !short);
-    $(".g-topup").classList.toggle("hidden", st.signed ? !short : trial);
-    const names = { occlusion: "Make Boxes", atomic: "Make Cards", quiz: "Make Quiz" };
-    const start = $(".g-start");
-    start.title = names[make];
-    start.setAttribute("aria-label", names[make]);
-    const customMissing = make === "quiz" && picked("quiz_style", "step1") === "custom" && !custom.value.trim();
-    start.disabled = !(st.signed && n > 0 && !short && !customMissing);
-  }
 
-  function captions(make, scope) {
-    const nAll = counts.all, nEmpty = counts.empty;
-    const slides = {
-      current: "This slide only",
-      free: "Free slides",
-      empty: `${nEmpty} slide${nEmpty !== 1 ? "s" : ""} without boxes`,
-      all: make === "occlusion" ? `All ${nAll} slides, replaces boxes` : `All ${nAll} slides`,
-    };
-    const amount = { fewer: "Main labels only", balanced: "Recommended", more: "Every label and fact" };
-    const styles = { complete: "All key facts", essentials: "High-yield only", scratch: "Starts with definitions" };
-    note("scope").textContent = slides[scope] || "";
-    note("density").textContent = amount[picked("density", "balanced")] || "";
-    note("card_style").textContent = styles[picked("card_style", "complete")] || "";
-    note("quiz_style").textContent = Object.fromEntries(QUIZ_STYLES.map(([v, , e]) => [v, e]))[picked("quiz_style", "step1")] || "";
+    const list = slides(), n = list.length, q = qCount(), costs = b.credit_costs || {};
+    const on = new Set(quiz ? [] : list);
+    for (const [i, t] of ticks) {
+      t.classList.toggle("hidden", quiz);
+      t.classList.toggle("on", on.has(i));
+      t.setAttribute("aria-checked", String(on.has(i)));
+    }
+    const need = quiz ? q * Math.trunc(costs.question ?? 2) : n * Math.trunc(costs.slide ?? 1);
+    // free slides cover the run when the paid credits don't
+    const trial = !quiz && need > 0 && need <= st.trial && !(left !== null && need <= left);
+    st.short = st.signed && left !== null && need > left && !trial;
+
+    // a few words beside each choice saying what it does
+    const old = make === "occlusion" ? list.filter(boxed).length : 0;
+    note("scope", `${fmt(n)} of ${fmt(all)}${old ? `, replaces boxes${old < n ? ` on ${fmt(old)}` : ""}` : ""}`);
+    note("density", { fewer: "Main labels only", balanced: "Recommended", more: "Every label and fact" }[picked("density", "balanced")] || "");
+    note("card_style", { complete: "All key facts", essentials: "High-yield only", scratch: "Starts with definitions" }[picked("card_style", "complete")] || "");
+    note("quiz_style", QUIZ_STYLES.find(([v]) => v === quizStyle.value)?.[2] || "");
+    const own = quiz && quizStyle.value === "custom";       // the one style that is nothing without them
+    custom.placeholder = own ? "Instructions" : "Instructions (Optional)";
+    custom.setAttribute("aria-label", custom.placeholder);
+
+    // said before sign-in, and again when the credits don't cover the run
+    const freeN = `${st.trial} slide${st.trial !== 1 ? "s" : ""}`;
+    $(".g-paidtext").textContent = !st.trial ? "Generate on the website uses paid credits. Free credits work in the Anki add-on."
+      : `${st.signed ? "You can" : "Sign in and"} make ${freeN} free here. More slides, and quizzes, use paid credits.`;
+    $(".g-paid").classList.toggle("hidden", st.signed && !st.short);
+
+    const units = trial ? ["free slide", "free slides"] : ["credit", "credits"];
+    $(".g-need").textContent = `${fmt(need)} ${units[need === 1 ? 0 : 1]}`;
+    $(".g-need").classList.toggle("short", !!st.short);
+    $(".g-left").textContent = trial || left === null ? "" : `${fmt(left)} left`;
+
+    // the one button says what pressing it does
+    const what = make === "occlusion" ? "Make Boxes" : "Make Cards";
+    const start = $(".g-start");
+    start.textContent = !st.signed ? "Sign In" : st.short ? "Buy Credits"
+      : quiz ? `Make ${fmt(q)} Questions` : !n ? what : st.scope === "current" ? `${what} on This Slide` : `${what} on ${fmt(n)} Slide${n !== 1 ? "s" : ""}`;
+    start.disabled = st.signed && !st.short && (n === 0 || (own && !custom.value.trim()));
   }
 
   function gather() {
@@ -335,12 +394,11 @@ function openDialog(ed) {
     g.skip_admin = skip.checked;
     g.custom = custom.value.trim().slice(0, 1000);
     g.use_notes = notes.checked;
-    g.scope = st.make === "quiz" ? "all" : picked("scope", "all");
+    g.scope = st.make === "quiz" ? s.scope : st.scope === "picked" || st.scope === "free" ? "empty" : st.scope;   // ticks are for one run
     g.show_more = !more.classList.contains("hidden");
     g.make = st.make;
-    g.first = counts.free || 0;
     g.card_style = picked("card_style", "complete");
-    g.quiz_style = picked("quiz_style", "step1");
+    g.quiz_style = quizStyle.value;
     g.quiz_count = qCount();
     return g;
   }
@@ -355,9 +413,9 @@ function openDialog(ed) {
     } catch { st.balance = null; st.trial = 0; }
     if (!open) return;
     // the slide choices depend on the free slides; start on them unless paid credits cover more
-    const useFree = st.trial && !before && !creditsLeft(st.balance) && picked("scope", "") !== "current";
-    if (st.trial !== before) setMake(st.make, useFree ? "free" : null);
-    else refresh();
+    if (st.trial && !before && !creditsLeft(st.balance) && ["empty", "all"].includes(st.scope)) st.scope = "free";
+    if (st.trial !== before) scopeRow();
+    refresh();
   }
 
   async function sign() {
@@ -394,9 +452,9 @@ function openDialog(ed) {
       <div class="w-sep"></div>
       <button class="w-item" type="button" data-a="out">Sign Out</button></div>`;
     pop.querySelector(".w-item").textContent = ed.user?.email || "Signed In";
-    w.shade.appendChild(pop);
-    const r = $(".g-acct").getBoundingClientRect(), pr = pop.getBoundingClientRect();
-    pop.style.left = `${Math.max(4, Math.min(r.left, innerWidth - pr.width - 4))}px`;
+    (document.getElementById("w-panels") || document.body).appendChild(pop);
+    const r = $(".g-who").getBoundingClientRect(), pr = pop.getBoundingClientRect();
+    pop.style.left = `${Math.max(4, Math.min(r.right - pr.width, innerWidth - pr.width - 4))}px`;
     pop.style.top = `${r.bottom + 4}px`;
     pop.addEventListener("click", (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a;
@@ -411,49 +469,71 @@ function openDialog(ed) {
     setTimeout(() => document.addEventListener("pointerdown", away, true), 0);
   }
 
-  $(".g-acct").addEventListener("click", accountMenu);
-  $(".g-signin").addEventListener("click", sign);
-  $(".g-topup").addEventListener("click", () => window.open(`${SITE}/pricing/`, "_blank"));
+  $(".g-who").addEventListener("click", accountMenu);
+  $(".g-x").addEventListener("click", () => close());
   $(".g-start").addEventListener("click", () => {
     if (!ed.user) { sign(); return; }
-    const chosen = gather();
-    saveSettings({ ...settings(), ...chosen });
-    w.dismiss();
-    open = null;
-    startRun(ed, chosen);
+    if (st.short) { window.open(`${SITE}/pricing/`, "_blank"); return; }
+    const chosen = gather(), idxs = slides(), scope = st.make === "quiz" ? "all" : st.scope;
+    close();
+    startRun(ed, { ...chosen, scope }, idxs);
   });
+  // typing here never reaches the slide's shortcuts
   root.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.target.closest("textarea, button, select") && !$(".g-start").disabled) { e.preventDefault(); $(".g-start").click(); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.target.closest("input, textarea, select")) e.stopPropagation();
   });
 
-  function reject() {
+  const back = () => { if (document.visibilityState === "visible") loadBalance(); };
+  const button = document.getElementById("w-generate");
+  const shade = document.createElement("div");       // phones: the slide behind the sheet, a tap on it closes
+  shade.className = "g-shade";
+  shade.addEventListener("click", () => close());
+
+  function close() {
+    if (!open) return;
     saveSettings({ ...settings(), ...gather() });
-    if (open) { open = null; w.dismiss(); }
+    open = null;
+    document.removeEventListener("visibilitychange", back);
+    window.removeEventListener("resize", placeTicks);
+    railSeen.disconnect();
+    seen?.disconnect();
+    document.getElementById("g-menu")?.remove();
+    for (const [, t] of ticks) t.remove();
+    root.remove();
+    shade.remove();
+    rail.classList.remove("g-ticking");
+    button.classList.remove("on");
+    ed.refit();
   }
 
-  open = { reject };
+  // changed: the slide on show, its boxes or the PDF itself (make.js says so)
+  open = { close, changed: () => { if (ed.doc !== doc) close(); else { scopeRow(); refresh(); } } };
+  document.querySelector("[data-cloze].on")?.click();       // one panel at the right at a time
+  document.querySelector(".w-body").append(shade, root);
+  rail.classList.add("g-ticking");
+  button.classList.add("on");
   showMore(!!s.show_more);
-  setMake(st.make, s.scope);
-  loadBalance();
-  // the window comes back to the front after a trip to the sign-in or pricing page: nothing to do here,
-  // a page cannot lose its own window; the balance is read again instead
-  const back = () => { if (open && document.visibilityState === "visible") loadBalance(); };
+  setMake(st.make);
+  placeTicks();
+  railSeen.observe(rail, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", placeTicks);
   document.addEventListener("visibilitychange", back);
-  const wasDismiss = w.dismiss;
-  w.dismiss = () => { document.removeEventListener("visibilitychange", back); wasDismiss(); };
+  grow();
+  ed.refit();
+  loadBalance();
 }
 
 // ------------------------------------------------------------------ starting a run (_open_auto_occlude)
 
-async function startRun(ed, s) {
-  const idxs = scopePages(ed, s.scope, s.make, s.first);
+async function startRun(ed, s, idxs) {
   if (idxs.length > MAX_SLIDES) {
     warn("Auto-occlude takes up to 150 slides at a time. Split the PDF, or run it on the slides without boxes.");
     return;
   }
   let notes = "";
   if (s.use_notes && ed.doc.notes) notes = await notesText(ed.doc.notes);
-  const replace = s.scope === "all" || s.scope === "current";
+  const replace = s.scope !== "empty" && s.scope !== "free";     // slides chosen by hand start over
   new Run(ed, idxs, s, notes, replace).start();
 }
 

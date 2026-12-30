@@ -571,6 +571,7 @@ function changed({ boxes = true } = {}) {
   saveTimer = setTimeout(save, 400);
   syncBar();
   paintThumb(ed.page);
+  panels.generate?.changed();
 }
 // what the add-on's session holds: boxes as get_boxes() writes them, slides with none left out
 function serialDoc(doc) {

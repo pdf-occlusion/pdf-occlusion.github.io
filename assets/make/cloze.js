@@ -112,7 +112,7 @@ function sizePanel() {
   if (h > 0) els.panel.style.height = `${Math.min(h - 12, Math.max(300, Math.floor(h / 2)))}px`;
 }
 
-const isOpen = () => !!els && !els.side.classList.contains("hidden");
+export const isOpen = () => !!els && !els.side.classList.contains("hidden");
 
 // ------------------------------------------------------------------ panel
 
@@ -133,6 +133,7 @@ export function attach(editor) {
 
 function setOpen(on) {
   if (on && (ed.readOnly || !ed.doc)) on = false;
+  if (on) document.querySelector(".g-panel .g-x")?.click();     // one panel at the right at a time
   els.side.classList.toggle("hidden", !on);
   for (const b of document.querySelectorAll("[data-cloze]")) b.classList.toggle("on", on);
   sizePanel();
