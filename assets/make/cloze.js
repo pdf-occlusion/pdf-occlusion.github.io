@@ -195,14 +195,9 @@ export function take(action) {
   const [lines, sel] = ed.words();
   if (!sel.length || !actions().includes(action)) return;
   setKind(action === "cloze" ? "cloze" : "basic");
+  // just the words, nothing hidden: what to cloze is the user's choice
   const f = action === "cloze" ? els.text : els[action];
-  let next;
-  if (action === "cloze") {
-    let what;
-    [next, what] = T.clozeInto(f.value, ...T.sentence(lines, sel), nextClozeNumber(f.value));
-    if (what === "hidden") say("Already hidden", false);
-    else if (what === "text") say("Now select what to hide");
-  } else next = T.append(f.value, T.selectedText(lines, sel));
+  const next = T.append(f.value, T.selectedText(lines, sel));
   ed.clearWords();
   const had = f.value;
   if (matchMedia("(hover: hover)").matches) { f.focus(); if (next !== had) insert(next, 0, had.length, f); }

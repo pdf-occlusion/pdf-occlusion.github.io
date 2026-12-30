@@ -507,7 +507,7 @@ function paintDetect(p, art, t, k) {
   cursor(p, cur, fade * (1 - ph(t, 0.64, 0.72)), down);
 }
 
-// words are selected on the slide, slid into the panel, and hidden there
+// words are selected on the slide and slid into the panel
 function paintCloze(p, art, t, k) {
   const s = adjusted(art, 8, 14, -62, -14);
   const panel = R(right(s) + 8, s.y, 46, s.h);
@@ -530,19 +530,8 @@ function paintCloze(p, art, t, k) {
   const tag = ph(t, 0.40, 0.44) * (1 - drop);
   const at = lerpPt(grab, center(panel), io(ph(t, 0.40, 0.58)));
   if (tag > 0) rrect(p, R(at.x - 13, at.y - 5, 26, 10), 3, A(k.accent, tag));
-  // the line in the panel, with those words hidden
-  if (drop > 0) {
-    const x = panel.x + 6, y = center(panel).y;
-    bar(p, R(x, y - 13, 32, 5), A(k.night ? k.sub : k.bar, drop * fade));
-    const [sc, pa] = pop(ph(t, 0.62, 0.76));
-    if (pa > 0) {
-      const blank = scaled(R(x, y - 3, 30, 12), sc);
-      rrect(p, blank, 3, A(k.accent, pa * fade));
-      p.setPen(null);
-      p.setBrush(A(C(255, 255, 255), pa * fade));
-      for (const d of [-1, 0, 1]) p.drawEllipse(padd(center(blank), P(d * 5, 0)), 1.2, 1.2);
-    }
-  }
+  // the words, in the panel
+  if (drop > 0) bar(p, R(panel.x + 8, center(panel).y - 2.5, 30, 5), A(k.accent, drop * fade));
   const home = UP(s, 0.30, 1.05);
   let cur;
   if (t < 0.14) cur = lerpPt(home, a, io(ph(t, 0.0, 0.12)));

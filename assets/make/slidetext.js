@@ -4,8 +4,6 @@
 // selection is a list of [line, word] indexes in reading order.
 
 const BULLET = /^[^\p{L}\p{N}_\s()[\]"'“‘+±<>=≤≥~$#&@%/\\]+$|^o$/u;
-const END = ",.;:!?";
-const isWord = (c) => /[\p{L}\p{N}_]/u.test(c);
 
 function dist(w, x, y) {
   const dx = Math.max(w[1] - x, 0, x - w[3]), dy = Math.max(w[2] - y, 0, y - w[4]);
@@ -67,32 +65,6 @@ function continues(prev, line) {
   return -0.5 * h < s[1] - p[3] && s[1] - p[3] < 1.3 * h && s[0] <= p[2] && s[2] >= p[0];
 }
 
-// [text, start, end]: the whole of the lines a selection is on, and where it is in them
-export function sentence(lines, sel) {
-  const ids = [...new Set(sel.map(([li]) => li))];
-  while (ids[0] > 0 && continues(lines[ids[0] - 1], lines[ids[0]])) ids.unshift(ids[0] - 1);
-  for (let n = ids[ids.length - 1]; n + 1 < lines.length && !ids.includes(n + 1) && continues(lines[n], lines[n + 1]); n++) ids.push(n + 1);
-  const chosen = new Set(sel.map(String));
-  let text = "", start = null, end = 0, prev = null;
-  for (const li of ids) {
-    const line = lines[li];
-    for (let wi = body(line); wi < line.length; wi++) {
-      if (text) text += wi > body(line) || (prev !== null && continues(lines[prev], line)) ? " " : "\n";
-      const on = chosen.has(`${li},${wi}`);
-      if (on && start === null) start = text.length;
-      text += line[wi][0];
-      if (on) end = text.length;
-    }
-    prev = li;
-  }
-  if (start === null) return [text, 0, 0];
-  const inside = () => text.slice(start, end);
-  while (end > start + 1 && END.includes(text[end - 1])) end--;
-  if (text[end - 1] === ")" && !inside().includes("(") && end > start + 1) end--;
-  if (text[start] === "(" && !inside().includes(")") && end > start + 1) start++;
-  return [text, start, end];
-}
-
 export function selectedText(lines, sel) {
   let out = "", prev = null;
   for (const [li, wi] of sel) {
@@ -102,52 +74,6 @@ export function selectedText(lines, sel) {
     prev = li;
   }
   return out;
-}
-
-// a cloze's text without its markers, where each character is, and whether it is in a blank
-function unmarked(text) {
-  let plain = "", pos = 0;
-  const at = [], hidden = [];
-  const take = (from, to, h) => { for (let i = from; i < to; i++) { plain += text[i]; at.push(i); hidden.push(h); } };
-  for (const m of text.matchAll(/(\{\{c\d+::)([\s\S]*?)(?:::[^}]*)?\}\}/g)) {
-    take(pos, m.index, false);
-    const from = m.index + m[1].length;
-    take(from, from + m[2].length, true);
-    pos = m.index + m[0].length;
-  }
-  take(pos, text.length, false);
-  return { plain, at, hidden };
-}
-
-// [new text, "cloze" | "text" | "hidden" | ""]
-export function clozeInto(existing, text, start, end, n) {
-  if (end <= start) return [existing, ""];
-  const whole = ![...(text.slice(0, start) + text.slice(end))].some(isWord);
-  const { plain, at, hidden } = unmarked(existing);
-  let found = -1;
-  const p = plain.indexOf(text);
-  if (p >= 0) {
-    found = p + start;
-    if (hidden.slice(found, p + end).some(Boolean)) return [existing, "hidden"];
-  } else if (whole) {
-    const phrase = text.slice(start, end);
-    let i = -1, seen = false;
-    while (found < 0) {
-      i = plain.indexOf(phrase, i + 1);
-      if (i < 0) break;
-      const j = i + phrase.length;
-      if ((i && isWord(plain[i - 1])) || (j < plain.length && isWord(plain[j]))) continue;
-      if (hidden.slice(i, j).some(Boolean)) seen = true;
-      else found = i;
-    }
-    if (found < 0 && seen) return [existing, "hidden"];
-  }
-  if (found >= 0) {
-    const a = at[found], b = at[found + end - start - 1] + 1;
-    return [`${existing.slice(0, a)}{{c${n}::${existing.slice(a, b)}}}${existing.slice(b)}`, "cloze"];
-  }
-  const add = whole ? text : `${text.slice(0, start)}{{c${n}::${text.slice(start, end)}}}${text.slice(end)}`;
-  return [append(existing, add), whole ? "text" : "cloze"];
 }
 
 export const append = (existing, text) => (existing.trim() ? `${existing.trimEnd()}\n${text}` : text);
