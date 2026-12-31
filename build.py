@@ -34,7 +34,7 @@ HEAD = """<!doctype html>
 <main>
 """
 
-NAV = [('PDF Occlusion Web <span class="beta">Beta</span>', "/make/", "make"), ("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
+NAV = [('PDF Occlusion Web', "/make/", "make"), ("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
 
 # Page views and clicks, for the owner's statistics: a random id kept in this
 # browser, the page's path and where the visitor came from. No query string,
@@ -298,7 +298,7 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
   <div class="h-desk">
     <div class="h-card">
       <div class="h-row">
-        <div class="h-left"><div class="h-name">PDF Occlusion Web <span class="beta">Beta</span></div></div>
+        <div class="h-left"><div class="h-name">PDF Occlusion Web</div></div>
         <div class="h-actions"><a class="h-btn" href="/make/">Open</a></div>
       </div>
     </div>
@@ -907,7 +907,7 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
 # ------------------------------------------------------------------ make cards
 # The browser editor (assets/make/make.js): box a PDF on any device, then send
 # it to Anki through the add-on or download a deck file.
-page("make/index.html", "PDF Occlusion Web (Beta)", "Make PDF Occlusion cards on a tablet, a phone or any computer and send them to Anki.", app=True,
+page("make/index.html", "PDF Occlusion Web", "Make PDF Occlusion cards on a tablet, a phone or any computer and send them to Anki.", app=True,
      css="make/make.css",
      script='<script type="module" src="/assets/make/make.js?v=MAKEVER"></script>',
      body="""<div class="w" id="w">

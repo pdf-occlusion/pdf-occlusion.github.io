@@ -2452,8 +2452,9 @@ async function showOpenMenu() {
     const label = r.n === undefined ? r.name : `${r.name}  (${r.n} box${r.n !== 1 ? "es" : ""})`;
     menu.append(menuItem(label, { key: r.k, on: r.go }));
   }
+  menu.append(sep());
+  menu.append(menuItem("Leave Feedback", { on: () => import("/assets/make/feedback.js").then((m) => m.openFeedback(editor, $("w-open"))).catch(() => toast("Couldn't open the feedback form")) }));
   if (ed.doc) {
-    menu.append(sep());
     const rm = menuItem("Remove This PDF", {});
     rm.id = "w-remove";
     rm.addEventListener("click", removeDoc);
@@ -2490,7 +2491,7 @@ function closeDoc() {
   $("w-rail").textContent = "";
   $("w-empty").classList.remove("hidden");
   $("w-textbar").classList.add("hidden");
-  document.title = "PDF Occlusion Web (Beta)";
+  document.title = "PDF Occlusion Web";
   history.replaceState(null, "", location.pathname);
   for (const fn of slideHooks) fn();
   syncBar();
@@ -3041,8 +3042,6 @@ function wire() {
 
 wire();
 // the add-on's hover cards on the top bar and the stage's controls (hover.js)
-// the beta notice and feedback form (beta.js)
-import("/assets/make/beta.js").then((m) => m.install(editor)).catch(() => {});
 if (window.matchMedia("(hover: hover)").matches) import("/assets/make/hover.js").then((m) => m.installAll?.()).catch(() => {});
 syncBar();
 watchUser(async (u) => {
