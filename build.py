@@ -137,10 +137,10 @@ page("index.html", "PDF Occlusion for Anki",
      nav=None, wide=True, body=f"""<div class="top hero">
   <img class="mark" src="/assets/logo.svg" alt="">
   <h1>PDF Occlusion for Anki</h1>
-  <nav class="links" aria-label="Main">
-    {nav_links()}
-  </nav>
 </div>
+<nav class="links on-home" aria-label="Main">
+    {nav_links()}
+</nav>
 
 <div class="panel gift hidden" id="from-friend">
   <div class="gift-top">
