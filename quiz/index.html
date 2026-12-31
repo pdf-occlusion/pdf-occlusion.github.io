@@ -15,15 +15,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=bb05f86f">
+<link rel="stylesheet" href="/assets/site.css?v=2b632f41">
 </head>
 <body>
 <header class="bar home-only">
   <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
-  <nav aria-label="Main">
+  <nav class="links" aria-label="Main">
     <a href="/make/"><span class="bar-long">PDF Occlusion&nbsp;</span>Web</a>
-    <a href="/quiz/" aria-current="page">Quizzes</a>
     <a href="/pricing/">Pricing</a>
+    <a href="/quiz/" aria-current="page">Quizzes</a>
     <a href="/account/">Account</a>
   </nav>
 </header>
@@ -35,7 +35,7 @@
     <div class="h-head">
       <h1>Quizzes</h1>
       <div class="h-tabs" role="tablist" aria-label="Quizzes">
-        <button type="button" role="tab" id="h-tab-quizzes" aria-controls="h-quizzes" aria-selected="true">Your Quizzes</button>
+        <button type="button" role="tab" id="h-tab-quizzes" aria-controls="h-quizzes" aria-selected="true">Quizzes</button>
         <button type="button" role="tab" id="h-tab-history" aria-controls="h-history" aria-selected="false" tabindex="-1">History</button>
       </div>
     </div>
@@ -47,12 +47,12 @@
       </div>
     </div>
     <div class="h-card hidden" id="h-resume">
-      <div class="h-row keep"><div class="h-left"><div class="h-name">Continue</div></div></div>
+      <div class="h-row keep"><div class="h-left"><div class="h-name">In Progress</div></div></div>
       <div class="h-list" id="h-resume-list"></div>
     </div>
     <div class="h-card hidden" id="h-mine">
       <div class="h-row">
-        <div class="h-left"><div class="h-name">All Quizzes</div></div>
+        <div class="h-left"><div class="h-name">Your Quizzes</div></div>
         <div class="h-actions">
           <button class="h-btn outline" id="h-new-group" type="button">New Group</button>
           <button class="h-btn" id="h-shuffle-all" type="button">Shuffle All</button>
@@ -261,7 +261,7 @@
 </footer>
 <script type="module">
 const p = new URLSearchParams(location.search);
-if (p.get("id") || p.get("set") || p.get("q")) import("/assets/quiz.js?v=89ba8e30"); else import("/assets/home.js?v=823befda");
+if (p.get("id") || p.get("set") || p.get("q")) import("/assets/quiz.js?v=89ba8e30"); else import("/assets/home.js?v=931fcc07");
 </script>
 <script>
 (function () {

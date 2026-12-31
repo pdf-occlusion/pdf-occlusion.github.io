@@ -295,7 +295,7 @@ function paintHistory() {
   const weak = P.quizzesPlayed().filter((z) => z.q && z.seen >= 5 && z.right < z.seen)
     .sort((a, b) => a.right / a.seen - b.right / b.seen).slice(0, 3);
   if (weak.length) {
-    out.push(card("Practice What You Missed", weak.map((z) => testRow({
+    out.push(card("Weakest Quizzes", weak.map((z) => testRow({
       href: `/quiz/?${z.q}&only=missed`, name: z.name || "Quiz", how: [`${pct(z.right, z.seen)} correct so far`], go: `Practice ${z.seen - z.right} Missed`,
     }))));
   }
@@ -308,7 +308,7 @@ function paintHistory() {
       last = h;
       rows.push(pastRow(t));
     }
-    const c = card("Finished Tests", rows, plural(past.length, "test", "tests"));
+    const c = card("Past Tests", rows, plural(past.length, "test", "tests"));
     if (past.length > pastShown) {
       const more = el("button", "h-more", `Show All ${past.length}`);
       more.type = "button";
@@ -317,7 +317,7 @@ function paintHistory() {
     }
     out.push(c);
   }
-  if (!out.length) out.push(card("History", [el("div", "h-empty", "Tests you take will show up here.")]));
+  if (!out.length) out.push(card("History", [el("div", "h-empty", "No activity yet.")]));
   $("h-history").replaceChildren(...out);
 }
 

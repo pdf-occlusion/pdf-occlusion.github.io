@@ -16,15 +16,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=bb05f86f">
+<link rel="stylesheet" href="/assets/site.css?v=2b632f41">
 </head>
 <body class="qh">
 <header class="bar">
   <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
-  <nav aria-label="Main">
+  <nav class="links" aria-label="Main">
     <a href="/make/"><span class="bar-long">PDF Occlusion&nbsp;</span>Web</a>
-    <a href="/quiz/">Quizzes</a>
     <a href="/pricing/">Pricing</a>
+    <a href="/quiz/">Quizzes</a>
     <a href="/account/" aria-current="page">Account</a>
   </nav>
 </header>
@@ -74,7 +74,7 @@
       <div class="h-card" id="devices-panel">
         <div class="h-row keep">
           <div class="h-left"><div class="h-name">Anki Installs</div></div>
-          <div class="h-actions"><button class="h-small hidden" id="unlink" type="button">Sign Out of All</button><a class="h-btn outline hidden" id="get-addon" href="https://ankiweb.net/shared/info/783821131">Get the Add-on</a></div>
+          <div class="h-actions"><button class="h-small hidden" id="unlink" type="button">Sign Out of All Installs</button><a class="h-btn outline hidden" id="get-addon" href="https://ankiweb.net/shared/info/783821131">Get the Add-on</a></div>
         </div>
         <div class="h-list" id="devices"></div>
       </div>
@@ -89,8 +89,8 @@
 
       <div class="h-card hidden" id="jobs-panel">
         <div class="h-row keep">
-          <div class="h-left"><div class="h-name">Generate History</div></div>
-          <div class="h-actions"><button class="h-small" id="clear-history" type="button">Clear</button></div>
+          <div class="h-left"><div class="h-name">History</div></div>
+          <div class="h-actions"><button class="h-small" id="clear-history" type="button">Clear History</button></div>
         </div>
         <div class="h-list" id="jobs"></div>
         <button class="h-more hidden" id="jobs-more" type="button"></button>
@@ -263,7 +263,7 @@ $("clear-history").addEventListener("click", async () => {
   const b = $("clear-history");
   if (!confirmed(b, "Confirm Clear")) return;
   b.disabled = true;
-  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear"; await load(); }
+  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear History"; await load(); }
   catch (e) { err(e.message); }
   b.disabled = false;
 });
@@ -271,7 +271,7 @@ $("unlink").addEventListener("click", async () => {
   const b = $("unlink");
   if (!confirmed(b, "Confirm Sign Out")) return;
   b.disabled = true;
-  try { await api("/v1/devices/sign-out", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Sign Out of All"; await load(); }
+  try { await api("/v1/devices/sign-out", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Sign Out of All Installs"; await load(); }
   catch (e) { err(e.message); }
   b.disabled = false;
 });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF Occlusion for Anki</title>
-<meta name="description" content="Turn lecture PDFs into Anki image occlusion cards, in your browser or with the Anki add-on. Generate places the boxes, writes text cards or makes a practice quiz.">
+<meta name="description" content="PDF Occlusion is an Anki add-on that turns lecture PDFs into image occlusion cards. Generate places the boxes, writes text cards or makes a practice quiz.">
 <meta property="og:title" content="PDF Occlusion for Anki">
 <meta property="og:description" content="An Anki add-on that turns lecture PDFs into flashcards and quizzes.">
 <meta property="og:image" content="https://pdf-occlusion.com/assets/og.png">
@@ -15,20 +15,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=bb05f86f">
+<link rel="stylesheet" href="/assets/site.css?v=2b632f41">
 </head>
 <body>
-<header class="bar">
-  <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
-  <nav aria-label="Main">
+<main class="wide">
+<div class="top hero">
+  <img class="mark" src="/assets/logo.svg" alt="">
+  <h1>PDF Occlusion for Anki</h1>
+  <nav class="links" aria-label="Main">
     <a href="/make/"><span class="bar-long">PDF Occlusion&nbsp;</span>Web</a>
-    <a href="/quiz/">Quizzes</a>
     <a href="/pricing/">Pricing</a>
+    <a href="/quiz/">Quizzes</a>
     <a href="/account/">Account</a>
   </nav>
-</header>
-<main class="wide">
-<div class="top hero"><h1>Turn Any PDF into Anki Cards</h1></div>
+</div>
 
 <div class="panel gift hidden" id="from-friend">
   <div class="gift-top">
@@ -42,28 +42,20 @@
     <li><span>Click <b>Generate</b>, sign in with the same Google account, and make your first cards.</span></li>
   </ol>
 </div>
-<p class="lede">Cover the labels, then recall them in Anki.</p>
+<p class="lede">Turn any PDF into Anki cards by covering the parts you want to remember.</p>
 
 <div class="start">
-  <button class="primary" id="start" type="button">Open a PDF</button>
+  <div class="get">
+    <a class="btn primary" id="get" href="https://ankiweb.net/shared/info/783821131"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Get the Add-on</a>
+    <div class="get-code"><button type="button" id="copy-code"><b>783821131</b><span id="copy-word">Copy Code</span></button></div>
+  </div>
+  <button id="start" type="button">Open a PDF</button>
   <input type="file" id="start-file" accept="application/pdf,.pdf" hidden>
   <p class="error hidden" id="start-error" role="alert"></p>
-  <a class="start-addon" href="https://ankiweb.net/shared/info/783821131">Get the Anki Add-on</a>
 </div>
 
-<div class="panel slide" id="slide">
-  <div class="slide-in">
-    <img src="/assets/cell.webp" width="2000" height="1125" alt="A physiology slide of the cell with its labels covered">
-    <button type="button" class="cover" data-label="Lysosome" aria-label="Show Label 1" style="left:5.73%;top:26.67%;width:8.23%;height:4.81%;--i:0"></button>
-    <button type="button" class="cover" data-label="Rough ER" aria-label="Show Label 2" style="left:86.25%;top:29.44%;width:8.02%;height:4.81%;--i:1"></button>
-    <button type="button" class="cover" data-label="Plasma membrane" aria-label="Show Label 3" style="left:5.73%;top:38.70%;width:14.48%;height:4.81%;--i:2"></button>
-    <button type="button" class="cover" data-label="Ribosomes" aria-label="Show Label 4" style="left:85.31%;top:42.41%;width:8.96%;height:4.81%;--i:3"></button>
-    <button type="button" class="cover" data-label="Nucleolus" aria-label="Show Label 5" style="left:5.73%;top:51.67%;width:8.23%;height:4.81%;--i:4"></button>
-    <button type="button" class="cover" data-label="Golgi apparatus" aria-label="Show Label 6" style="left:81.67%;top:60.93%;width:12.60%;height:4.81%;--i:5"></button>
-    <button type="button" class="cover" data-label="Nucleus" aria-label="Show Label 7" style="left:5.73%;top:64.63%;width:6.88%;height:4.81%;--i:6"></button>
-    <button type="button" class="cover" data-label="Lysosome" aria-label="Show Label 8" style="left:86.04%;top:75.74%;width:8.23%;height:4.81%;--i:7"></button>
-    <button type="button" class="cover" data-label="Mitochondrion" aria-label="Show Label 9" style="left:5.73%;top:77.59%;width:11.77%;height:4.81%;--i:8"></button>
-  </div>
+<div class="panel demo" id="demo">
+  <img src="/assets/demo.gif?v=96bfe895" width="1120" height="700" alt="PDF Occlusion open in Anki, placing boxes over the labels of a physiology slide">
 </div>
 </main>
 <footer>
@@ -94,7 +86,6 @@ async function openPdf(file) {
   if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { say("That isn't a PDF."); return; }
   say("");
   byId("start").disabled = true;
-  byId("start").textContent = "Opening";
   try { await hand(file, await file.arrayBuffer()); location.href = "/make/#open"; }
   // storage is off in this browser: the editor asks for the file itself
   catch { location.href = "/make/"; }
@@ -102,24 +93,18 @@ async function openPdf(file) {
 byId("start").addEventListener("click", () => byId("start-file").click());
 byId("start-file").addEventListener("change", (e) => { openPdf(e.target.files[0]); e.target.value = ""; });
 // back from the editor: the page may come from the browser's memory as it was left
-addEventListener("pageshow", () => { byId("start").disabled = false; byId("start").textContent = "Open a PDF"; });
+addEventListener("pageshow", () => { byId("start").disabled = false; });
 // a PDF can be dropped anywhere on the page
 let over = 0;
-const dropping = (on) => byId("slide").classList.toggle("dropping", on);
+const dropping = (on) => byId("demo").classList.toggle("dropping", on);
 addEventListener("dragenter", (e) => { e.preventDefault(); over++; dropping(true); });
 addEventListener("dragleave", () => { if (--over <= 0) { over = 0; dropping(false); } });
 addEventListener("dragover", (e) => e.preventDefault());
 addEventListener("drop", (e) => { e.preventDefault(); over = 0; dropping(false); openPdf(e.dataTransfer.files[0]); });
 
-// The slide: boxes land on the labels, then one at a time is asked, as in Anki.
-const covers = [...document.querySelectorAll(".cover")];
-const ask = () => {
-  const next = covers.find((c) => !c.classList.contains("shown"));
-  for (const c of covers) c.classList.toggle("asked", c === next);
-  if (!next) setTimeout(() => { for (const c of covers) { c.classList.remove("shown"); c.setAttribute("aria-label", `Show Label ${covers.indexOf(c) + 1}`); } ask(); }, 1600);
-};
-for (const c of covers) c.addEventListener("click", () => { c.classList.add("shown"); c.setAttribute("aria-label", c.dataset.label); ask(); });
-ask();
+byId("copy-code").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText("783821131"); byId("copy-word").textContent = "Copied"; setTimeout(() => { byId("copy-word").textContent = "Copy Code"; }, 2000); } catch {}
+});
 // opened from a friend's link: what to do to get the credits. Signing in here,
 // not only in Anki, is what ties the new account to the link (app.js).
 if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {

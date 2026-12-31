@@ -34,7 +34,7 @@ HEAD = """<!doctype html>
 <!--bar--><main>
 """
 
-NAV = [("PDF Occlusion Web", "/make/", "make"), ("Quizzes", "/quiz/", "quiz"), ("Pricing", "/pricing/", "pricing"), ("Account", "/account/", "account")]
+NAV = [("PDF Occlusion Web", "/make/", "make"), ("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
 
 # Page views and clicks, for the owner's statistics: a random id kept in this
 # browser, the page's path and where the visitor came from. No query string,
@@ -78,12 +78,16 @@ FOOT = f"""</main>
 
 
 # The bar across the top of every page but the editor and the quiz player.
-def bar(current, cls=""):
-    links = "\n    ".join(
+def nav_links(current=None):
+    return "\n    ".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label.replace("PDF Occlusion ", '<span class="bar-long">PDF Occlusion&nbsp;</span>')}</a>' for label, href, key in NAV)
+
+
+def bar(current, cls=""):
+    links = nav_links(current)
     return f"""<header class="bar{cls}">
   <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
-  <nav aria-label="Main">
+  <nav class="links" aria-label="Main">
     {links}
   </nav>
 </header>
@@ -100,7 +104,7 @@ def version(name):
 
 
 def page(path, title, desc, body, script="", wide=False, index=True, app=False, css="", nav="", navcls=""):
-    body = body.replace("{G_ICON}", G_ICON)
+    body = body.replace("{G_ICON}", G_ICON).replace("GIFVER", version("demo.gif"))
     url = SITE + "/" + path.removesuffix("index.html")
     if index:
         SITEMAP.append(url)
@@ -128,18 +132,16 @@ G_ICON = ('<svg class="g-icon" viewBox="0 0 18 18" aria-hidden="true"><path fill
           '<path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>')
 
 # ------------------------------------------------------------------ home
-# The demo slide, 960 x 540, with its labels: (left, top, right, bottom).
-LABELS = [("Lysosome", 60, 147, 129, 167), ("Rough ER", 833, 162, 900, 182), ("Plasma membrane", 60, 212, 189, 232),
-          ("Ribosomes", 824, 232, 900, 252), ("Nucleolus", 60, 282, 129, 302), ("Golgi apparatus", 789, 332, 900, 352),
-          ("Nucleus", 60, 352, 116, 372), ("Lysosome", 831, 412, 900, 432), ("Mitochondrion", 60, 422, 163, 442)]
-COVERS = "\n    ".join(
-    f'<button type="button" class="cover" data-label="{name}" aria-label="Show Label {i + 1}" style="left:{(x0 - 5) / 9.6:.2f}%;top:{(y0 - 3) / 5.4:.2f}%;'
-    f'width:{(x1 - x0 + 10) / 9.6:.2f}%;height:{(y1 - y0 + 6) / 5.4:.2f}%;--i:{i}"></button>'
-    for i, (name, x0, y0, x1, y1) in enumerate(LABELS))
-
 page("index.html", "PDF Occlusion for Anki",
-     "Turn lecture PDFs into Anki image occlusion cards, in your browser or with the Anki add-on. Generate places the boxes, writes text cards or makes a practice quiz.",
-     wide=True, body='<div class="top hero"><h1>Turn Any PDF into Anki Cards</h1></div>\n' + f"""
+     "PDF Occlusion is an Anki add-on that turns lecture PDFs into image occlusion cards. Generate places the boxes, writes text cards or makes a practice quiz.",
+     nav=None, wide=True, body=f"""<div class="top hero">
+  <img class="mark" src="/assets/logo.svg" alt="">
+  <h1>PDF Occlusion for Anki</h1>
+  <nav class="links" aria-label="Main">
+    {nav_links()}
+  </nav>
+</div>
+
 <div class="panel gift hidden" id="from-friend">
   <div class="gift-top">
     <div class="gift-n">50</div>
@@ -152,20 +154,20 @@ page("index.html", "PDF Occlusion for Anki",
     <li><span>Click <b>Generate</b>, sign in with the same Google account, and make your first cards.</span></li>
   </ol>
 </div>
-<p class="lede">Cover the labels, then recall them in Anki.</p>
+<p class="lede">Turn any PDF into Anki cards by covering the parts you want to remember.</p>
 
 <div class="start">
-  <button class="primary" id="start" type="button">Open a PDF</button>
+  <div class="get">
+    <a class="btn primary" id="get" href="{ANKIWEB}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Get the Add-on</a>
+    <div class="get-code"><button type="button" id="copy-code"><b>783821131</b><span id="copy-word">Copy Code</span></button></div>
+  </div>
+  <button id="start" type="button">Open a PDF</button>
   <input type="file" id="start-file" accept="application/pdf,.pdf" hidden>
   <p class="error hidden" id="start-error" role="alert"></p>
-  <a class="start-addon" href="{ANKIWEB}">Get the Anki Add-on</a>
 </div>
 
-<div class="panel slide" id="slide">
-  <div class="slide-in">
-    <img src="/assets/cell.webp" width="2000" height="1125" alt="A physiology slide of the cell with its labels covered">
-    {COVERS}
-  </div>
+<div class="panel demo" id="demo">
+  <img src="/assets/demo.gif?v=GIFVER" width="1120" height="700" alt="PDF Occlusion open in Anki, placing boxes over the labels of a physiology slide">
 </div>
 """, script="""<script type="module">
 const byId = (id) => document.getElementById(id);
@@ -188,7 +190,6 @@ async function openPdf(file) {
   if (!/pdf$/i.test(file.type) && !/\\.pdf$/i.test(file.name)) { say("That isn't a PDF."); return; }
   say("");
   byId("start").disabled = true;
-  byId("start").textContent = "Opening";
   try { await hand(file, await file.arrayBuffer()); location.href = "/make/#open"; }
   // storage is off in this browser: the editor asks for the file itself
   catch { location.href = "/make/"; }
@@ -196,24 +197,18 @@ async function openPdf(file) {
 byId("start").addEventListener("click", () => byId("start-file").click());
 byId("start-file").addEventListener("change", (e) => { openPdf(e.target.files[0]); e.target.value = ""; });
 // back from the editor: the page may come from the browser's memory as it was left
-addEventListener("pageshow", () => { byId("start").disabled = false; byId("start").textContent = "Open a PDF"; });
+addEventListener("pageshow", () => { byId("start").disabled = false; });
 // a PDF can be dropped anywhere on the page
 let over = 0;
-const dropping = (on) => byId("slide").classList.toggle("dropping", on);
+const dropping = (on) => byId("demo").classList.toggle("dropping", on);
 addEventListener("dragenter", (e) => { e.preventDefault(); over++; dropping(true); });
 addEventListener("dragleave", () => { if (--over <= 0) { over = 0; dropping(false); } });
 addEventListener("dragover", (e) => e.preventDefault());
 addEventListener("drop", (e) => { e.preventDefault(); over = 0; dropping(false); openPdf(e.dataTransfer.files[0]); });
 
-// The slide: boxes land on the labels, then one at a time is asked, as in Anki.
-const covers = [...document.querySelectorAll(".cover")];
-const ask = () => {
-  const next = covers.find((c) => !c.classList.contains("shown"));
-  for (const c of covers) c.classList.toggle("asked", c === next);
-  if (!next) setTimeout(() => { for (const c of covers) { c.classList.remove("shown"); c.setAttribute("aria-label", `Show Label ${covers.indexOf(c) + 1}`); } ask(); }, 1600);
-};
-for (const c of covers) c.addEventListener("click", () => { c.classList.add("shown"); c.setAttribute("aria-label", c.dataset.label); ask(); });
-ask();
+byId("copy-code").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText("783821131"); byId("copy-word").textContent = "Copied"; setTimeout(() => { byId("copy-word").textContent = "Copy Code"; }, 2000); } catch {}
+});
 // opened from a friend's link: what to do to get the credits. Signing in here,
 // not only in Anki, is what ties the new account to the link (app.js).
 if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {
@@ -274,10 +269,7 @@ page("pricing/index.html", "Pricing", wide=True, nav="pricing", desc=
   </div>
 </div>
 <p class="error hidden center" id="buy-error" role="alert"></p>
-<div class="panel refer">
-  <div><h2>Refer a Friend</h2><p>You each get 50 credits.</p></div>
-  <a class="btn" href="/account/#refer">Get Your Link</a>
-</div>
+<p class="center refer"><a class="btn" href="/account/#refer">Refer a friend and you each get 50 credits</a></p>
 
 <div class="narrow">
 <section>
@@ -377,7 +369,7 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
       <div class="h-card" id="devices-panel">
         <div class="h-row keep">
           <div class="h-left"><div class="h-name">Anki Installs</div></div>
-          <div class="h-actions"><button class="h-small hidden" id="unlink" type="button">Sign Out of All</button><a class="h-btn outline hidden" id="get-addon" href="{ANKIWEB}">Get the Add-on</a></div>
+          <div class="h-actions"><button class="h-small hidden" id="unlink" type="button">Sign Out of All Installs</button><a class="h-btn outline hidden" id="get-addon" href="{ANKIWEB}">Get the Add-on</a></div>
         </div>
         <div class="h-list" id="devices"></div>
       </div>
@@ -392,8 +384,8 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
 
       <div class="h-card hidden" id="jobs-panel">
         <div class="h-row keep">
-          <div class="h-left"><div class="h-name">Generate History</div></div>
-          <div class="h-actions"><button class="h-small" id="clear-history" type="button">Clear</button></div>
+          <div class="h-left"><div class="h-name">History</div></div>
+          <div class="h-actions"><button class="h-small" id="clear-history" type="button">Clear History</button></div>
         </div>
         <div class="h-list" id="jobs"></div>
         <button class="h-more hidden" id="jobs-more" type="button"></button>
@@ -551,7 +543,7 @@ $("clear-history").addEventListener("click", async () => {
   const b = $("clear-history");
   if (!confirmed(b, "Confirm Clear")) return;
   b.disabled = true;
-  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear"; await load(); }
+  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear History"; await load(); }
   catch (e) { err(e.message); }
   b.disabled = false;
 });
@@ -559,7 +551,7 @@ $("unlink").addEventListener("click", async () => {
   const b = $("unlink");
   if (!confirmed(b, "Confirm Sign Out")) return;
   b.disabled = true;
-  try { await api("/v1/devices/sign-out", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Sign Out of All"; await load(); }
+  try { await api("/v1/devices/sign-out", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Sign Out of All Installs"; await load(); }
   catch (e) { err(e.message); }
   b.disabled = false;
 });
@@ -576,7 +568,7 @@ QUIZ_HOME = f"""<div class="home-only qh-wrap">
     <div class="h-head">
       <h1>Quizzes</h1>
       <div class="h-tabs" role="tablist" aria-label="Quizzes">
-        <button type="button" role="tab" id="h-tab-quizzes" aria-controls="h-quizzes" aria-selected="true">Your Quizzes</button>
+        <button type="button" role="tab" id="h-tab-quizzes" aria-controls="h-quizzes" aria-selected="true">Quizzes</button>
         <button type="button" role="tab" id="h-tab-history" aria-controls="h-history" aria-selected="false" tabindex="-1">History</button>
       </div>
     </div>
@@ -588,12 +580,12 @@ QUIZ_HOME = f"""<div class="home-only qh-wrap">
       </div>
     </div>
     <div class="h-card hidden" id="h-resume">
-      <div class="h-row keep"><div class="h-left"><div class="h-name">Continue</div></div></div>
+      <div class="h-row keep"><div class="h-left"><div class="h-name">In Progress</div></div></div>
       <div class="h-list" id="h-resume-list"></div>
     </div>
     <div class="h-card hidden" id="h-mine">
       <div class="h-row">
-        <div class="h-left"><div class="h-name">All Quizzes</div></div>
+        <div class="h-left"><div class="h-name">Your Quizzes</div></div>
         <div class="h-actions">
           <button class="h-btn outline" id="h-new-group" type="button">New Group</button>
           <button class="h-btn" id="h-shuffle-all" type="button">Shuffle All</button>
