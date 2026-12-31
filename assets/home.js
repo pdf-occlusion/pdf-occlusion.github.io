@@ -1,8 +1,9 @@
-// The quiz home, /quiz/ with no quiz: your quizzes by month with where you
-// stand on each, practice sets (tick quizzes, then all, missed, unseen or
-// flagged questions), questions by ID, quizzes shared with you and your
-// practice history. Signed out it shows the practice kept in this browser.
-import { watchUser, signIn, forceSignOut, api } from "/assets/app.js";
+// The quiz home, /quiz/ with no quiz, in two tabs. Your Quizzes: the test you
+// were in the middle of, your quizzes by month with where you stand on each,
+// practice sets (tick quizzes, then all, missed, unseen or flagged questions),
+// questions by ID and quizzes shared with you. History (/quiz/#history): every
+// test, and what you keep missing. Signed out both show what this browser keeps.
+import { watchUser, signIn, api } from "/assets/app.js";
 import * as P from "/assets/practice.js";
 import * as S from "/assets/sync.js";
 
@@ -35,7 +36,6 @@ function standing(list) {
 }
 
 $("h-sign-in").addEventListener("click", () => signIn().catch((e) => err(e.message)));
-$("h-sign-out").addEventListener("click", (e) => { e.currentTarget.disabled = true; forceSignOut(); });
 // if sign-in never loads, offer it again rather than an empty page
 let known = false;
 setTimeout(() => { if (!known) show("h-out", true); }, 8000);
@@ -53,14 +53,14 @@ function quizRow(q, tickable) {
     t.setAttribute("aria-label", `Add ${q.name} to a practice set`);
     a.append(t);
   }
-  a.append(el("span", "h-item-name", `${q.name} (${q.n} Qs)`));
+  a.append(el("span", "h-item-name", q.name));
   const s = standing([q]);
-  a.append(s.seen ? stat([`${s.seen}/${s.total}`, pct(s.right, s.seen)]) : stat([]));
+  a.append(stat(s.seen ? [s.seen < s.total ? `${s.seen} of ${s.total} answered` : plural(s.total, "question", "questions"), `${pct(s.right, s.seen)} correct`] : [plural(q.n, "question", "questions")]));
   if (q.owner) {
     const b = el("button", "h-small", "Copy Link");
     b.type = "button";
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); copyLink(q.id, b); });
-    const d = el("button", "h-small", "Delete");
+    const d = el("button", "h-small quiet", "Delete");
     d.type = "button";
     d.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); deleteQuiz(q, d); });
     a.append(b, d);
@@ -147,7 +147,7 @@ function paintMine() {
     const title = el("div", "h-group-title");
     const s = standing(items);
     const count = el("span", "h-group-count");
-    for (const c of [items.length ? plural(items.length, "quiz", "quizzes") : "", items.length ? `${s.total} Qs` : "", s.seen ? pct(s.right, s.seen) : ""].filter(Boolean)) count.append(el("span", "", c));
+    for (const c of [items.length ? plural(items.length, "quiz", "quizzes") : "", items.length ? plural(s.total, "question", "questions") : ""].filter(Boolean)) count.append(el("span", "", c));
     title.append(el("span", "h-group-name", name), count);
     const rename = el("button", "h-small", "Rename");
     rename.type = "button";
@@ -169,7 +169,7 @@ function paintMine() {
       shuffle.addEventListener("click", () => { location.href = playSet(items.map((q) => q.id)); });
       tools = [rename, shuffle];
     } else {
-      const del = el("button", "h-small", "Delete");
+      const del = el("button", "h-small quiet", "Delete");
       del.type = "button";
       del.addEventListener("click", () => { if (armed(del, "Delete")) { setEmptyGroups(emptyGroups().filter((n) => n !== name)); paintAll(); } });
       tools = [rename, del];
@@ -222,63 +222,128 @@ function paintShared() {
   show("h-shared", shared.length > 0);
 }
 
-// ------------------------------------------------ practice history
-function testRow(href, title, sub, how, del) {
-  const a = el("a", "h-item");
+// ------------------------------------------------ history
+const day = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const midnight = (t) => new Date(t).setHours(0, 0, 0, 0);
+const daysAgo = (t) => Math.round((midnight(Date.now()) - midnight(t)) / 864e5);
+const dateOf = (t) => { const d = daysAgo(t); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : day(t); };
+// the heading a finished test goes under
+const spanOf = (t) => (daysAgo(t) < 7 ? "Last 7 Days" : monthOf(t));
+const ONLY_NAME = { missed: "Missed Questions", unseen: "Unseen Questions", flagged: "Flagged Questions" };
+
+// "Bone Tumors, Opioid Analgesics and 1 More": a test on several quizzes is
+// saved only as "3 quizzes", but each quiz's name is kept here
+function testName(t) {
+  const names = (t.quizzes || []).map((id) => (mine.find((q) => q.id === id) || P.quizzesPlayed().find((q) => q.id === id) || {}).name).filter(Boolean);
+  if ((t.quizzes || []).length < 2 || names.length < 2) return t.where || "Quiz";
+  return names.length === 2 ? names.join(" and ") : `${names[0]}, ${names[1]} and ${names.length - 2} More`;
+}
+
+// a row that opens a test: what it was, how it went, and what clicking does
+function testRow({ href, name, note, how, go, solid, del }) {
+  const a = el("a", "h-item h-test");
   a.href = href;
-  const name = el("span", "h-item-name", title || "Quiz");
-  if (sub) { name.append(" "); name.append(el("span", "h-item-sub", sub)); }
-  a.append(name, stat(how));
+  const title = el("span", "h-item-name", name);
+  title.title = name;
+  if (note) { title.append(" "); title.append(el("span", "h-tag", note)); }
+  a.append(title, stat(how), el("span", solid ? "h-small solid" : "h-small", go));
   if (del) {
-    const b = el("button", "h-small", "Delete");
+    const b = el("button", "h-small quiet", "Delete");
     b.type = "button";
+    b.setAttribute("aria-label", `Delete the test on ${name}`);
     b.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
-      if (!b.classList.contains("armed")) {
-        for (const x of document.querySelectorAll("#h-history-list .armed")) { x.classList.remove("armed"); x.textContent = "Delete"; }
-        b.classList.add("armed");
-        b.textContent = "Confirm Delete";
-        return;
-      }
-      P.deleteTest(del);
-      paintAll();
+      if (armed(b, "Delete")) { P.deleteTest(del); paintAll(); }
     });
     a.append(b);
   }
   return a;
 }
-const day = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const openRow = (t) => testRow({
+  href: `/quiz/?${t.q}&test=${enc(t.id)}`, name: testName(t), note: ONLY_NAME[String(t.label || "").toLowerCase()] || t.label,
+  how: [`${t.right + t.wrong} of ${t.n} answered`, t.updated ? dateOf(t.updated) : ""],
+  go: "Resume", solid: true, del: t.id,
+});
+function pastRow(t) {
+  const tried = t.right + t.wrong;
+  return testRow({
+    href: `/quiz/?${t.q}&test=${enc(t.id)}`, name: testName(t), note: ONLY_NAME[String(t.label || "").toLowerCase()] || t.label,
+    how: [tried < t.n ? `Ended at ${tried} of ${t.n}` : "", tried ? `${t.right} of ${tried} correct` : "", pct(t.right, tried), dateOf(t.updated)],
+    go: "Review", del: t.id,
+  });
+}
+function card(name, rows, count) {
+  const c = el("div", "h-card"), head = el("div", "h-row keep"), left = el("div", "h-left"), list = el("div", "h-list");
+  left.append(el("div", "h-name", name));
+  if (count) left.append(el("div", "h-count", count));
+  head.append(left);
+  list.append(...rows);
+  c.append(head, list);
+  return c;
+}
+
+let pastShown = 20;
 function paintHistory() {
   const tests = P.listTests();
-  const line = (t) => testRow(`/quiz/?${t.q}&test=${enc(t.id)}`, t.where, t.label,
-    [`${t.right + t.wrong}/${t.n}`, t.right + t.wrong ? pct(t.right, t.right + t.wrong) : "", t.updated ? day(t.updated) : ""], t.id);
-  const open = tests.filter((t) => !t.done && !t.ended).map(line);
-  const past = tests.filter((t) => t.done || t.ended).map(line);
+  const open = tests.filter((t) => !t.done && !t.ended), past = tests.filter((t) => t.done || t.ended);
+  // on the first tab, only the test you were last in
+  $("h-resume-list").replaceChildren(...open.slice(0, 1).map(openRow));
+  show("h-resume", open.length > 0);
+
+  const out = [];
+  if (open.length) out.push(card("In Progress", open.map(openRow)));
   const weak = P.quizzesPlayed().filter((z) => z.q && z.seen >= 5 && z.right < z.seen)
-    .sort((a, b) => a.right / a.seen - b.right / b.seen).slice(0, 5)
-    .map((z) => testRow(`/quiz/?${z.q}&only=missed`, z.name, "", [`${z.seen - z.right} missed`, pct(z.right, z.seen)]));
-  const list = $("h-history-list");
-  list.replaceChildren();
-  for (const [name, rows] of [["In Progress", open], ["Weakest Quizzes", weak], ["Past Tests", past]]) {
-    if (!rows.length) continue;
-    list.append(el("div", "h-sub-head", name), ...rows);
+    .sort((a, b) => a.right / a.seen - b.right / b.seen).slice(0, 3);
+  if (weak.length) {
+    out.push(card("Practice What You Missed", weak.map((z) => testRow({
+      href: `/quiz/?${z.q}&only=missed`, name: z.name || "Quiz", how: [`${pct(z.right, z.seen)} correct so far`], go: `Practice ${z.seen - z.right} Missed`,
+    }))));
   }
-  $("h-history-count").textContent = tests.length ? plural(tests.length, "test", "tests") : "";
-  const any = open.length + past.length + weak.length > 0;
-  $("h-history-btn").disabled = !any;
-  show("h-history", historyOpen);
+  if (past.length) {
+    const rows = [];
+    let last = "";
+    for (const t of past.slice(0, pastShown)) {
+      const h = spanOf(t.updated);
+      if (h !== last) rows.push(el("div", "h-sub-head", h));
+      last = h;
+      rows.push(pastRow(t));
+    }
+    const c = card("Finished Tests", rows, plural(past.length, "test", "tests"));
+    if (past.length > pastShown) {
+      const more = el("button", "h-more", `Show All ${past.length}`);
+      more.type = "button";
+      more.addEventListener("click", () => { pastShown = Infinity; paintHistory(); });
+      c.append(more);
+    }
+    out.push(c);
+  }
+  if (!out.length) out.push(card("History", [el("div", "h-empty", "Tests you take will show up here.")]));
+  $("h-history").replaceChildren(...out);
 }
-// History opens from its button at the top; closed until asked for
-let historyOpen = false;
-function setHistory(open) {
-  historyOpen = open;
-  $("h-history-btn").setAttribute("aria-expanded", open ? "true" : "false");
-  $("h-history-btn").classList.toggle("on", open);
-  show("h-history", open);
-  if (open) $("h-history").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+// ------------------------------------------------ tabs
+const TABS = ["quizzes", "history"];
+function setTab() {
+  const on = location.hash === "#history" ? "history" : "quizzes";
+  for (const t of TABS) {
+    const b = $(`h-tab-${t}`);
+    b.setAttribute("aria-selected", t === on ? "true" : "false");
+    b.tabIndex = t === on ? 0 : -1;
+    show(`h-${t}`, t === on);
+  }
+  // the bar for ticked quizzes belongs to the first tab
+  document.body.classList.toggle("in-history", on === "history");
 }
-$("h-history-btn").addEventListener("click", () => setHistory(!historyOpen));
-$("h-history-close").addEventListener("click", () => setHistory(false));
+for (const t of TABS) {
+  $(`h-tab-${t}`).addEventListener("click", () => { history.replaceState(null, "", t === "history" ? "#history" : location.pathname); setTab(); });
+  $(`h-tab-${t}`).addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const other = $(`h-tab-${TABS.find((x) => x !== t)}`);
+    other.click(); other.focus();
+  });
+}
+addEventListener("hashchange", setTab);
+setTab();
 
 // ------------------------------------------------ practice sets
 let pickOnly = "all";
@@ -397,11 +462,9 @@ function paintAll() {
 watchUser(async (u) => {
   user = u;
   known = true;
-  show("h-sign-out", !!u);
   S.setUser(u);
   show("h-out", !u);
   show("h-mine", !!u);
-  $("h-who").textContent = u ? u.email || "" : "";
   if (!u) { mine = []; $("h-pickbar").classList.remove("open"); paintAll(); return; }
   paintAll();
   // your quizzes, and your practice from every device; whichever comes first shows first

@@ -16,31 +16,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=7fc53ab4">
+<link rel="stylesheet" href="/assets/site.css?v=ab3e039c">
 </head>
 <body class="qh">
+<header class="bar">
+  <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
+  <nav aria-label="Main">
+    <a href="/make/"><span class="bar-long">PDF Occlusion&nbsp;</span>Web</a>
+    <a href="/quiz/">Quizzes</a>
+    <a href="/pricing/">Pricing</a>
+    <a href="/account/" aria-current="page">Account</a>
+  </nav>
+</header>
 <main class="wide">
 <div class="qh-wrap">
-<div class="h-top">
-  <div class="h-top-left">
-    <a class="h-back" href="/">&larr; PDF Occlusion</a>
-    <div class="h-title">Account</div>
-  </div>
-  <div class="h-top-right">
-    <span class="h-who" id="who"></span>
-    <span class="h-rule"></span>
-    <a class="h-link" href="/make/">PDF Occlusion Web</a>
-    <a class="h-link" href="/quiz/">Quizzes</a>
-    <button class="h-link" id="top-sign-out" type="button">Sign Out</button>
-  </div>
-</div>
 <div class="h-content">
   <div class="h-desk">
-    <div class="h-card">
-      <div class="h-row">
-        <div class="h-left"><div class="h-name">PDF Occlusion Web</div></div>
-        <div class="h-actions"><a class="h-btn" href="/make/">Open</a></div>
-      </div>
+    <div class="h-head">
+      <h1>Account</h1>
+      <div class="h-me hidden" id="me"><span class="h-who" id="who"></span><button class="h-small" id="top-sign-out" type="button">Sign Out</button></div>
     </div>
     <div class="h-card hidden" id="signed-out">
       <div class="h-row">
@@ -77,30 +71,29 @@
         </div>
       </div>
 
+      <div class="h-card" id="devices-panel">
+        <div class="h-row keep">
+          <div class="h-left"><div class="h-name">Anki Installs</div></div>
+          <div class="h-actions"><button class="h-small hidden" id="unlink" type="button">Sign Out of All</button><a class="h-btn outline hidden" id="get-addon" href="https://ankiweb.net/shared/info/783821131">Get the Add-on</a></div>
+        </div>
+        <div class="h-list" id="devices"></div>
+      </div>
+
       <div class="h-card hidden" id="refer">
         <div class="h-row">
           <div class="h-left"><div class="h-name">Refer a Friend</div><div class="h-count" id="refer-count"></div></div>
-          <div class="h-actions"><a class="h-btn outline" id="refer-email" href="/account/">Send Email</a><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
+          <div class="h-actions"><a class="h-btn outline" id="refer-email" href="/account/">Send Email</a><button class="h-btn outline" id="refer-copy" type="button">Copy Link</button></div>
         </div>
         <div class="h-list"><div class="h-empty" id="refer-how"></div></div>
       </div>
 
-      <div class="h-card" id="devices-panel">
-        <div class="h-row">
-          <div class="h-left"><div class="h-name">Anki Installs</div></div>
-          <div class="h-actions"><button class="h-btn outline hidden" id="unlink" type="button">Sign Out of All Installs</button></div>
-        </div>
-        <div class="h-list" id="devices"></div>
-        <div class="h-list hidden" id="no-devices"><div class="h-empty">No installs linked yet.</div></div>
-      </div>
-
-      <div class="h-card">
-        <div class="h-row">
-          <div class="h-left"><div class="h-name">History</div></div>
-          <div class="h-actions"><button class="h-btn outline hidden" id="clear-history" type="button">Clear History</button></div>
+      <div class="h-card hidden" id="jobs-panel">
+        <div class="h-row keep">
+          <div class="h-left"><div class="h-name">Generate History</div></div>
+          <div class="h-actions"><button class="h-small" id="clear-history" type="button">Clear</button></div>
         </div>
         <div class="h-list" id="jobs"></div>
-        <div class="h-list hidden" id="no-jobs"><div class="h-empty">No activity yet.</div></div>
+        <button class="h-more hidden" id="jobs-more" type="button"></button>
       </div>
 
       <div class="a-end">
@@ -194,6 +187,7 @@ $("refer-copy").addEventListener("click", async () => {
   catch { $("refer-how").textContent = link; }
 });
 const row = (id, text) => { $(id).textContent = text || ""; $(id).classList.toggle("hidden", !text); $(id + "-k").classList.toggle("hidden", !text); };
+let allJobs = false;      // the list starts with the newest ten
 async function load() {
   const me = await api("/v1/me", { user });
   const c = credits(me);
@@ -231,18 +225,20 @@ ${f.url}
   const dev = $("devices"); dev.replaceChildren();
   for (const d of me.devices) dev.append(item(d.label || "Anki", d.last_used ? `Last used ${when(d.last_used)}` : `Linked ${when(d.created_at)}`, d.id ? signOutOne(d) : null));
   dev.classList.toggle("hidden", me.devices.length === 0);
-  $("no-devices").classList.toggle("hidden", me.devices.length > 0);
+  $("get-addon").classList.toggle("hidden", me.devices.length > 0);
   $("unlink").classList.toggle("hidden", me.devices.length < 2);
   const jobs = $("jobs"); jobs.replaceChildren();
-  for (const j of me.jobs) jobs.append(item(j.lecture || "Untitled PDF", `${j.slides_total} ${j.slides_total === 1 ? "slide" : "slides"}, ${when(j.created_at)}`));
-  jobs.classList.toggle("hidden", me.jobs.length === 0);
-  $("clear-history").classList.toggle("hidden", me.jobs.length === 0);
-  $("no-jobs").classList.toggle("hidden", me.jobs.length > 0);
+  const shown = allJobs ? me.jobs : me.jobs.slice(0, 10);
+  $("jobs-more").textContent = `Show All ${n(me.jobs.length)}`;
+  $("jobs-more").classList.toggle("hidden", shown.length === me.jobs.length);
+  $("jobs-more").onclick = () => { allJobs = true; load().catch((e) => err(e.message)); };
+  for (const j of shown) jobs.append(item(j.lecture || "Untitled PDF", `${j.slides_total} ${j.slides_total === 1 ? "slide" : "slides"}, ${when(j.created_at)}`));
+  $("jobs-panel").classList.toggle("hidden", me.jobs.length === 0);
 }
 watchUser(async (u) => {
   user = u;
   known = true;
-  $("top-sign-out").classList.toggle("hidden", !u);
+  $("me").classList.toggle("hidden", !u);
   $("signed-out").classList.toggle("hidden", !!u);
   $("signed-in").classList.toggle("hidden", !u);
   if (u) load().catch((e) => err(e.message));
@@ -267,12 +263,17 @@ $("clear-history").addEventListener("click", async () => {
   const b = $("clear-history");
   if (!confirmed(b, "Confirm Clear")) return;
   b.disabled = true;
-  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear History"; await load(); }
+  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear"; await load(); }
   catch (e) { err(e.message); }
   b.disabled = false;
 });
 $("unlink").addEventListener("click", async () => {
-  try { await api("/v1/devices/sign-out", { method: "POST", user }); await load(); } catch (e) { err(e.message); }
+  const b = $("unlink");
+  if (!confirmed(b, "Confirm Sign Out")) return;
+  b.disabled = true;
+  try { await api("/v1/devices/sign-out", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Sign Out of All"; await load(); }
+  catch (e) { err(e.message); }
+  b.disabled = false;
 });
 </script>
 <script>

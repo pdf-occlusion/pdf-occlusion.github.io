@@ -31,10 +31,10 @@ HEAD = """<!doctype html>
 <link rel="stylesheet" href="/assets/site.css?v=CSSVER">
 </head>
 <body>
-<main>
+<!--bar--><main>
 """
 
-NAV = [('PDF Occlusion Web', "/make/", "make"), ("Pricing", "/pricing/", "pricing"), ("Quizzes", "/quiz/", "quiz"), ("Account", "/account/", "account")]
+NAV = [("PDF Occlusion Web", "/make/", "make"), ("Quizzes", "/quiz/", "quiz"), ("Pricing", "/pricing/", "pricing"), ("Account", "/account/", "account")]
 
 # Page views and clicks, for the owner's statistics: a random id kept in this
 # browser, the page's path and where the visitor came from. No query string,
@@ -77,19 +77,21 @@ FOOT = f"""</main>
 """
 
 
-def top(name, current=None, small=True):
+# The bar across the top of every page but the editor and the quiz player.
+def bar(current, cls=""):
     links = "\n    ".join(
-        f'<a href="{href}"{" aria-current=\"page\"" if key and key == current else ""}>{label}</a>'
-        for label, href, key in NAV)
-    back = "" if not small else '<a class="back" href="/" onclick="if (document.referrer.startsWith(location.origin)) { history.back(); return false; }">&larr; Back</a>\n'
-    return back + f"""<div class="top{' small' if small else ''}">
-  <a href="/" aria-label="PDF Occlusion home"><img class="mark" src="/assets/logo.svg" alt=""></a>
-  <h1>{name}</h1>
-  <nav class="links" aria-label="Main">
+        f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label.replace("PDF Occlusion ", '<span class="bar-long">PDF Occlusion&nbsp;</span>')}</a>' for label, href, key in NAV)
+    return f"""<header class="bar{cls}">
+  <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
+  <nav aria-label="Main">
     {links}
   </nav>
-</div>
+</header>
 """
+
+
+def top(name):
+    return f'<div class="top"><h1>{name}</h1></div>\n'
 
 
 def version(name):
@@ -97,7 +99,7 @@ def version(name):
     return hashlib.sha1(open(os.path.join(HERE, "assets", name), "rb").read()).hexdigest()[:8]
 
 
-def page(path, title, desc, body, script="", wide=False, index=True, app=False, css=""):
+def page(path, title, desc, body, script="", wide=False, index=True, app=False, css="", nav="", navcls=""):
     body = body.replace("{G_ICON}", G_ICON)
     url = SITE + "/" + path.removesuffix("index.html")
     if index:
@@ -108,6 +110,7 @@ def page(path, title, desc, body, script="", wide=False, index=True, app=False, 
         head = head.replace("<main>", '<main class="wide">')
     if app:
         head = head.replace('<html lang="en">', '<html lang="en" class="is-home">').replace("<body>", '<body class="qh">')
+    head = head.replace("<!--bar-->", "" if nav is None else bar(nav, navcls))
     if css:
         head = head.replace("</head>", f'<link rel="stylesheet" href="/assets/{css}?v={version(css)}">\n</head>').replace('class="is-home"', 'class="is-home mk-html"')
     script = script.replace("JSVER", version("quiz.js")).replace("HOMEVER", version("home.js")).replace("MAKEVER", version("make/make.js"))
@@ -131,7 +134,7 @@ GET = (f'<a class="btn primary big" href="{ANKIWEB}">'
 
 page("index.html", "PDF Occlusion for Anki",
      "PDF Occlusion is an Anki add-on that turns lecture PDFs into image occlusion cards. Generate places the boxes, writes text cards or makes a practice quiz.",
-     body=top("PDF Occlusion for Anki", small=False) + f"""
+     body='<div class="top hero"><img class="mark" src="/assets/logo.svg" alt=""><h1>PDF Occlusion for Anki</h1></div>\n' + f"""
 <div class="panel gift hidden" id="from-friend">
   <div class="gift-top">
     <div class="gift-n">50</div>
@@ -231,9 +234,9 @@ if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {
 </script>""")
 
 # ------------------------------------------------------------------ pricing
-page("pricing/index.html", "Pricing", wide=True, desc=
+page("pricing/index.html", "Pricing", wide=True, nav="pricing", desc=
      "Start with 60 free credits. Buy 100 credits for $4.99, 400 for $9.99 or 1,200 for $24.99, one time. Boxes and cards use 1 credit per slide; quizzes use 2 credits per question.",
-     body=top("Pricing", "pricing") + f"""
+     body=top("Pricing") + f"""
 <p class="lede">Generate, which makes the boxes, cards and quizzes for you, uses credits. Every new account starts with 60 free.</p>
 
 <div class="plans">
@@ -319,28 +322,13 @@ for (const b of document.querySelectorAll("[data-buy]")) {
 # ------------------------------------------------------------------ account
 # Account matters: credits, plan, billing, installs, history, sign out and
 # delete. Quizzes have their own home at /quiz/.
-page("account/index.html", "Account", "Your credits and linked Anki installs.", index=False, app=True,
+page("account/index.html", "Account", "Your credits and linked Anki installs.", index=False, app=True, nav="account",
      body=f"""<div class="qh-wrap">
-<div class="h-top">
-  <div class="h-top-left">
-    <a class="h-back" href="/">&larr; PDF Occlusion</a>
-    <div class="h-title">Account</div>
-  </div>
-  <div class="h-top-right">
-    <span class="h-who" id="who"></span>
-    <span class="h-rule"></span>
-    <a class="h-link" href="/make/">PDF Occlusion Web</a>
-    <a class="h-link" href="/quiz/">Quizzes</a>
-    <button class="h-link" id="top-sign-out" type="button">Sign Out</button>
-  </div>
-</div>
 <div class="h-content">
   <div class="h-desk">
-    <div class="h-card">
-      <div class="h-row">
-        <div class="h-left"><div class="h-name">PDF Occlusion Web</div></div>
-        <div class="h-actions"><a class="h-btn" href="/make/">Open</a></div>
-      </div>
+    <div class="h-head">
+      <h1>Account</h1>
+      <div class="h-me hidden" id="me"><span class="h-who" id="who"></span><button class="h-small" id="top-sign-out" type="button">Sign Out</button></div>
     </div>
     <div class="h-card hidden" id="signed-out">
       <div class="h-row">
@@ -377,30 +365,29 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
         </div>
       </div>
 
+      <div class="h-card" id="devices-panel">
+        <div class="h-row keep">
+          <div class="h-left"><div class="h-name">Anki Installs</div></div>
+          <div class="h-actions"><button class="h-small hidden" id="unlink" type="button">Sign Out of All</button><a class="h-btn outline hidden" id="get-addon" href="{ANKIWEB}">Get the Add-on</a></div>
+        </div>
+        <div class="h-list" id="devices"></div>
+      </div>
+
       <div class="h-card hidden" id="refer">
         <div class="h-row">
           <div class="h-left"><div class="h-name">Refer a Friend</div><div class="h-count" id="refer-count"></div></div>
-          <div class="h-actions"><a class="h-btn outline" id="refer-email" href="/account/">Send Email</a><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
+          <div class="h-actions"><a class="h-btn outline" id="refer-email" href="/account/">Send Email</a><button class="h-btn outline" id="refer-copy" type="button">Copy Link</button></div>
         </div>
         <div class="h-list"><div class="h-empty" id="refer-how"></div></div>
       </div>
 
-      <div class="h-card" id="devices-panel">
-        <div class="h-row">
-          <div class="h-left"><div class="h-name">Anki Installs</div></div>
-          <div class="h-actions"><button class="h-btn outline hidden" id="unlink" type="button">Sign Out of All Installs</button></div>
-        </div>
-        <div class="h-list" id="devices"></div>
-        <div class="h-list hidden" id="no-devices"><div class="h-empty">No installs linked yet.</div></div>
-      </div>
-
-      <div class="h-card">
-        <div class="h-row">
-          <div class="h-left"><div class="h-name">History</div></div>
-          <div class="h-actions"><button class="h-btn outline hidden" id="clear-history" type="button">Clear History</button></div>
+      <div class="h-card hidden" id="jobs-panel">
+        <div class="h-row keep">
+          <div class="h-left"><div class="h-name">Generate History</div></div>
+          <div class="h-actions"><button class="h-small" id="clear-history" type="button">Clear</button></div>
         </div>
         <div class="h-list" id="jobs"></div>
-        <div class="h-list hidden" id="no-jobs"><div class="h-empty">No activity yet.</div></div>
+        <button class="h-more hidden" id="jobs-more" type="button"></button>
       </div>
 
       <div class="a-end">
@@ -486,6 +473,7 @@ $("refer-copy").addEventListener("click", async () => {
   catch { $("refer-how").textContent = link; }
 });
 const row = (id, text) => { $(id).textContent = text || ""; $(id).classList.toggle("hidden", !text); $(id + "-k").classList.toggle("hidden", !text); };
+let allJobs = false;      // the list starts with the newest ten
 async function load() {
   const me = await api("/v1/me", { user });
   const c = credits(me);
@@ -516,18 +504,20 @@ async function load() {
   const dev = $("devices"); dev.replaceChildren();
   for (const d of me.devices) dev.append(item(d.label || "Anki", d.last_used ? `Last used ${when(d.last_used)}` : `Linked ${when(d.created_at)}`, d.id ? signOutOne(d) : null));
   dev.classList.toggle("hidden", me.devices.length === 0);
-  $("no-devices").classList.toggle("hidden", me.devices.length > 0);
+  $("get-addon").classList.toggle("hidden", me.devices.length > 0);
   $("unlink").classList.toggle("hidden", me.devices.length < 2);
   const jobs = $("jobs"); jobs.replaceChildren();
-  for (const j of me.jobs) jobs.append(item(j.lecture || "Untitled PDF", `${j.slides_total} ${j.slides_total === 1 ? "slide" : "slides"}, ${when(j.created_at)}`));
-  jobs.classList.toggle("hidden", me.jobs.length === 0);
-  $("clear-history").classList.toggle("hidden", me.jobs.length === 0);
-  $("no-jobs").classList.toggle("hidden", me.jobs.length > 0);
+  const shown = allJobs ? me.jobs : me.jobs.slice(0, 10);
+  $("jobs-more").textContent = `Show All ${n(me.jobs.length)}`;
+  $("jobs-more").classList.toggle("hidden", shown.length === me.jobs.length);
+  $("jobs-more").onclick = () => { allJobs = true; load().catch((e) => err(e.message)); };
+  for (const j of shown) jobs.append(item(j.lecture || "Untitled PDF", `${j.slides_total} ${j.slides_total === 1 ? "slide" : "slides"}, ${when(j.created_at)}`));
+  $("jobs-panel").classList.toggle("hidden", me.jobs.length === 0);
 }
 watchUser(async (u) => {
   user = u;
   known = true;
-  $("top-sign-out").classList.toggle("hidden", !u);
+  $("me").classList.toggle("hidden", !u);
   $("signed-out").classList.toggle("hidden", !!u);
   $("signed-in").classList.toggle("hidden", !u);
   if (u) load().catch((e) => err(e.message));
@@ -552,12 +542,17 @@ $("clear-history").addEventListener("click", async () => {
   const b = $("clear-history");
   if (!confirmed(b, "Confirm Clear")) return;
   b.disabled = true;
-  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear History"; await load(); }
+  try { await api("/v1/history/clear", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Clear"; await load(); }
   catch (e) { err(e.message); }
   b.disabled = false;
 });
 $("unlink").addEventListener("click", async () => {
-  try { await api("/v1/devices/sign-out", { method: "POST", user }); await load(); } catch (e) { err(e.message); }
+  const b = $("unlink");
+  if (!confirmed(b, "Confirm Sign Out")) return;
+  b.disabled = true;
+  try { await api("/v1/devices/sign-out", { method: "POST", user }); b.classList.remove("armed"); b.textContent = "Sign Out of All"; await load(); }
+  catch (e) { err(e.message); }
+  b.disabled = false;
 });
 </script>""")
 
@@ -567,31 +562,29 @@ $("unlink").addEventListener("click", async () => {
 # your quizzes, practice sets, questions by ID and practice history (home.js),
 # laid out like the jeff front page.
 QUIZ_HOME = f"""<div class="home-only qh-wrap">
-<div class="h-top">
-  <div class="h-top-left">
-    <a class="h-back" href="/">&larr; PDF Occlusion</a>
-    <div class="h-title">Quizzes</div>
-  </div>
-  <div class="h-top-right">
-    <span class="h-who" id="h-who"></span>
-    <span class="h-rule"></span>
-    <button class="h-link" id="h-history-btn" type="button" aria-expanded="false">History</button>
-    <a class="h-link" href="/make/">PDF Occlusion Web</a>
-    <a class="h-link" href="/account/">Account</a>
-    <button class="h-link" id="h-sign-out" type="button">Sign Out</button>
-  </div>
-</div>
 <div class="h-content">
   <div class="h-desk">
+    <div class="h-head">
+      <h1>Quizzes</h1>
+      <div class="h-tabs" role="tablist" aria-label="Quizzes">
+        <button type="button" role="tab" id="h-tab-quizzes" aria-controls="h-quizzes" aria-selected="true">Your Quizzes</button>
+        <button type="button" role="tab" id="h-tab-history" aria-controls="h-history" aria-selected="false" tabindex="-1">History</button>
+      </div>
+    </div>
+    <div class="a-stack" id="h-quizzes" role="tabpanel" aria-labelledby="h-tab-quizzes">
     <div class="h-card hidden" id="h-out">
       <div class="h-row">
         <div class="h-left"><div class="h-name">Sign In to See Your Quizzes</div></div>
         <div class="h-actions"><button class="h-btn" id="h-sign-in" type="button">{{G_ICON}}Sign In with Google</button></div>
       </div>
     </div>
+    <div class="h-card hidden" id="h-resume">
+      <div class="h-row keep"><div class="h-left"><div class="h-name">Continue</div></div></div>
+      <div class="h-list" id="h-resume-list"></div>
+    </div>
     <div class="h-card hidden" id="h-mine">
       <div class="h-row">
-        <div class="h-left"><div class="h-name">Your Quizzes</div></div>
+        <div class="h-left"><div class="h-name">All Quizzes</div></div>
         <div class="h-actions">
           <button class="h-btn outline" id="h-new-group" type="button">New Group</button>
           <button class="h-btn" id="h-shuffle-all" type="button">Shuffle All</button>
@@ -608,17 +601,12 @@ QUIZ_HOME = f"""<div class="home-only qh-wrap">
       <div class="h-row"><div class="h-left"><div class="h-name">Shared With You</div><div class="h-count" id="h-shared-count"></div></div></div>
       <div class="h-list" id="h-shared-list"></div>
     </div>
-    <div class="h-card hidden" id="h-history">
-      <div class="h-row keep">
-        <div class="h-left"><div class="h-name">History</div><div class="h-count" id="h-history-count"></div></div>
-        <div class="h-actions"><button class="h-small" id="h-history-close" type="button">Close</button></div>
-      </div>
-      <div class="h-list" id="h-history-list"></div>
-    </div>
     <form class="h-card h-ids hidden" id="h-ids">
       <input id="h-ids-input" type="text" placeholder="Question IDs" aria-label="Question IDs" autocomplete="off" autocapitalize="none" spellcheck="false">
       <button class="h-btn" type="submit" id="h-ids-go" disabled>Start</button>
     </form>
+    </div>
+    <div class="a-stack hidden" id="h-history" role="tabpanel" aria-labelledby="h-tab-history"></div>
     <p class="h-error hidden" id="h-error" role="alert"></p>
   </div>
 </div>
@@ -640,7 +628,7 @@ QUIZ_HOME = f"""<div class="home-only qh-wrap">
 </div>
 </div>
 """
-page("quiz/index.html", "Quiz", "Quizzes made from your lecture slides.", wide=True,
+page("quiz/index.html", "Quiz", "Quizzes made from your lecture slides.", wide=True, nav="quiz", navcls=" home-only",
      body="""<script>(function () { var p = new URLSearchParams(location.search), home = !p.get("id") && !p.get("set") && !p.get("q"); document.documentElement.classList.add(home ? "is-home" : "is-play"); if (home) { document.title = "Quizzes"; document.body.classList.add("qh"); } })();</script>
 """ + QUIZ_HOME + '<div class="play-only">\n' + f"""<div class="p-top">
   <div class="p-top-left">
@@ -992,7 +980,7 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
 # ------------------------------------------------------------------ make cards
 # The browser editor (assets/make/make.js): box a PDF on any device, then send
 # it to Anki through the add-on or download a deck file.
-page("make/index.html", "PDF Occlusion Web", "Make PDF Occlusion cards on a tablet, a phone or any computer and send them to Anki.", app=True,
+page("make/index.html", "PDF Occlusion Web", "Make PDF Occlusion cards on a tablet, a phone or any computer and send them to Anki.", app=True, nav=None,
      css="make/make.css",
      script='<script type="module" src="/assets/make/make.js?v=MAKEVER"></script>',
      body="""<div class="w" id="w">
