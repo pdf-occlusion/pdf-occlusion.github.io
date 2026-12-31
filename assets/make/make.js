@@ -539,6 +539,25 @@ async function refreshServer() {
   syncBar();
 }
 
+// The open deck is waiting for Anki: notice when Anki takes it, so Send
+// Changes isn't offered for a deck that can no longer be changed here.
+const IN_ANKI = "Already in Anki. Edit it in the add-on on your computer.";
+let checkingSent = false;
+async function checkSent() {
+  const doc = ed.doc;
+  if (checkingSent || !user || document.hidden || doc?.sent?.status !== "waiting") return;
+  checkingSent = true;
+  try {
+    const { status } = await api(`/v1/web/decks/${enc(doc.sent.id)}`, { user });
+    if (status !== "in_anki" || ed.doc !== doc || doc.sent?.status !== "waiting") return;
+    if (doc.sent.dirty) toast(IN_ANKI);
+    commitEdit();
+    doc.sent.status = "in_anki";
+    save(); syncBar(); draw();
+    if (openPop?.id === "w-pop-create") showCreate();
+  } catch { /* asked again in a moment */ } finally { checkingSent = false; }
+}
+
 async function openDoc(id) {
   const doc = await idb.get(id);
   if (!doc) return;
@@ -2575,7 +2594,9 @@ function showZoom() {
 }
 function sliderFill() { const s = $("w-zoom-slider"); s.style.setProperty("--p", `${((s.value - s.min) / (s.max - s.min)) * 100}%`); }
 
-// Decks wait on the server until the add-on fetches them, which it does from this release on
+// The add-on asks for waiting decks when Anki starts and every 15 minutes
+const ON_ITS_WAY = "Your cards will appear in Anki within 15 minutes, or when you restart it.";
+// for a deck that is still waiting after that: the add-on fetches decks from this release on
 const NEEDS_ADDON = "Needs PDF Occlusion 2026.12.21 or later in Anki. Update it with Tools > Add-ons > Check for Updates, then restart Anki.";
 
 // The signed-in account, and whether an Anki is signed in to it: decks go to
@@ -2587,6 +2608,7 @@ async function checkAccount() {
   account = { uid: user.uid, email: me.email || user.email || "", linked: (me.devices || []).length > 0 };
   return account;
 }
+const waitingNote = (sent) => (Date.now() - (sent.at || serverDecks.find((s) => s.id === sent.id)?.created_at || Date.now()) > 30 * 60_000 ? NEEDS_ADDON : ON_ITS_WAY);
 const NEEDS_LINK = "Send to Anki needs the PDF Occlusion add-on, signed in with the same Google account. Download Deck works without it.";
 const UNLINKED = (email) => `${email || "This account"} isn't linked to Anki yet. In Anki, open PDF Occlusion, click Generate, then Sign In and choose this same Google account.`;
 
@@ -2599,6 +2621,7 @@ function showCreate() {
   if (!user) btn.innerHTML = `${G_ICON}Sign In to Send to Anki`;
   else if (!acct) { btn.textContent = "Checking Your Account…"; btn.disabled = true; }
   else if (!acct.linked) btn.textContent = "Send to Anki";
+  else if (readOnly()) { btn.textContent = "In Anki"; btn.disabled = true; }
   else if (sent?.status === "waiting" && !sent.dirty) { btn.textContent = "Waiting for Anki"; btn.disabled = true; }
   else if (sent?.status === "waiting") btn.textContent = "Send Changes";
   else btn.textContent = "Send to Anki";
@@ -2609,7 +2632,7 @@ function showCreate() {
   $("w-download").className = fileFirst ? "w-primary" : "w-secondary";
   $("w-get").classList.toggle("hidden", !fileFirst);
   $("w-create-status").textContent = !user ? NEEDS_LINK : !acct ? "" : !acct.linked ? UNLINKED(acct.email)
-    : sent?.status === "waiting" ? `${NEEDS_ADDON} Signed in as ${acct.email}.` : `Signed in as ${acct.email}`;
+    : sent?.status === "waiting" ? `${waitingNote(sent)} Signed in as ${acct.email}.` : readOnly() ? IN_ANKI : `Signed in as ${acct.email}`;
   $("w-create-status").classList.toggle("warn", fileFirst);
   $("w-create-status").classList.remove("err");
   $("w-download").disabled = false;
@@ -2738,13 +2761,14 @@ async function send(again = false) {
       await putFile(doc.sent.id, "slides", doc.pdf);
       const r = doc.notes ? await putFile(doc.sent.id, "notes", doc.notes) : { status: "waiting" };
       doc.sent.status = r.status;
+      doc.sent.at = Date.now();
     } else {
       await retried(() => api(`/v1/web/decks/${enc(doc.sent.id)}`, { method: "PUT", user, body }));
     }
     doc.sent.dirty = false;
     save();
     btn.textContent = "Waiting for Anki";
-    status.textContent = `Sent. ${NEEDS_ADDON}`;
+    status.textContent = `Sent. ${waitingNote(doc.sent)}`;
     syncBar();
   } catch (e0) {
     const e = plain(e0);
@@ -3038,7 +3062,8 @@ function wire() {
     else return;
     syncBar();
   });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { commitEdit(); save(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { commitEdit(); save(); } else checkSent(); });
+  setInterval(checkSent, 10_000);
 }
 
 wire();
