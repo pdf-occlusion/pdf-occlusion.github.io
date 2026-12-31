@@ -351,7 +351,8 @@ function openDialog(ed) {
     const left = st.signed ? creditsLeft(st.balance) : null;
     $(".g-who").classList.toggle("hidden", !st.signed);
     $(".g-badge").classList.toggle("hidden", left === null);
-    if (left !== null) { $(".g-badge").textContent = fmt(left); $(".g-badge").title = `${fmt(left)} credits`; }
+    // what can be spent here: paid credits and the free slides
+    if (left !== null) { $(".g-badge").textContent = fmt(left + st.trial); $(".g-badge").title = `${fmt(left + st.trial)} credits`; }
     if (st.signed) $(".g-acct").textContent = ((ed.user.email || "?")[0] || "?").toUpperCase();
 
     const list = slides(), n = list.length, q = qCount(), costs = b.credit_costs || {};
@@ -455,13 +456,16 @@ function openDialog(ed) {
     const parts = [];
     if (b.plan === "monthly" || b.plan === "yearly") parts.push(`${b.plan[0].toUpperCase()}${b.plan.slice(1)} Plan`);
     const left = creditsLeft(b);
-    if (left !== null) parts.push(`${fmt(left)} Credits`);
+    if (left !== null) parts.push(`${fmt(left + st.trial)} Credits`);
+    // as on the Account page: free credits are for the add-on, a few of them for here
+    const free = b.web_credits_left != null ? Math.trunc(b.credits?.free || 0) : 0;
     const pop = document.createElement("div");
     pop.id = "g-menu";
     pop.className = "w-pop g-menu";
     pop.innerHTML = `<div class="w-menu">
       <button class="w-item" type="button" disabled></button>
       ${parts.length ? `<button class="w-item" type="button" disabled>${parts.join(", ")}</button>` : ""}
+      ${free ? `<button class="w-item" type="button" disabled>Free Credits: ${fmt(free)} in the Anki add-on${st.trial ? `,<br>up to ${fmt(st.trial)} of them on the website` : ""}</button>` : ""}
       <div class="w-sep"></div>
       <button class="w-item" type="button" data-a="buy">Buy Credits</button>
       ${b.referral ? '<button class="w-item" type="button" data-a="refer">Refer a Friend</button>' : ""}
