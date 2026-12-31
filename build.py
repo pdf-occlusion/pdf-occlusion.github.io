@@ -353,7 +353,6 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
           <div class="h-left"><div class="h-name">Credits</div></div>
           <div class="h-actions">
             <a class="h-btn" href="/pricing/" id="upgrade">Buy Credits</a>
-            <button class="h-btn outline hidden" id="billing" type="button">Manage Billing</button>
           </div>
         </div>
         <div class="h-list a-credits">
@@ -364,6 +363,11 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
             <dt class="hidden" id="free-k">Free Credits</dt><dd class="hidden" id="free"></dd>
           </dl>
         </div>
+      </div>
+
+      <div class="h-card hidden" id="purchases-panel">
+        <div class="h-row keep"><div class="h-left"><div class="h-name">Purchases</div></div></div>
+        <div class="h-list" id="purchases"></div>
       </div>
 
       <div class="h-card" id="devices-panel">
@@ -474,6 +478,22 @@ $("refer-copy").addEventListener("click", async () => {
   catch { $("refer-how").textContent = link; }
 });
 const row = (id, text) => { $(id).textContent = text || ""; $(id).classList.toggle("hidden", !text); $(id + "-k").classList.toggle("hidden", !text); };
+// the packs bought; if Stripe does not answer, the page does without the list
+async function loadPurchases() {
+  const { purchases = [] } = await api("/v1/purchases", { user }).catch(() => ({}));
+  $("purchases").replaceChildren(...purchases.map((p) => {
+    const money = (x) => new Intl.NumberFormat("en-US", { style: "currency", currency: p.currency }).format(x);
+    const day = new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    let a = null;
+    if (p.receipt) {
+      a = document.createElement("a");
+      a.className = "h-small"; a.href = p.receipt; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Receipt";
+    }
+    const back = !p.refunded ? "" : p.refunded >= p.amount ? ", refunded" : `, ${money(p.refunded)} refunded`;
+    return item(p.credits ? `${n(p.credits)} Credits` : "Credits", `${day}, ${money(p.amount)}${back}`, a);
+  }));
+  $("purchases-panel").classList.toggle("hidden", !purchases.length);
+}
 let allJobs = false;      // the list starts with the newest ten
 async function load() {
   const me = await api("/v1/me", { user });
@@ -487,7 +507,7 @@ async function load() {
   row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on${me.web_trial_left ? `, up to ${n(me.web_trial_left)} of them on the website` : ""}` : "");
   row("plan", me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "");
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
-  $("billing").classList.toggle("hidden", !(me.billing ?? (me.plan || c.pack)) && !paid);
+  if (me.billing) loadPurchases();
   const f = me.referral;
   $("refer").classList.toggle("hidden", !f);
   if (f) {
@@ -527,7 +547,6 @@ async function go(path, body) {
   try { const { url } = await api(path, { method: "POST", body, user }); location.href = url; }
   catch (e) { err(e.message); }
 }
-$("billing").addEventListener("click", () => go("/v1/portal"));
 let bought = 0;     // paid credits left
 const asking = (on) => {
   // bought credits go with the account and cannot come back, so the button says so
