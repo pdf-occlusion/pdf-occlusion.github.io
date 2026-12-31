@@ -63,41 +63,47 @@ a:hover { text-decoration: underline; }
 .bar .bar-home { color: var(--ink); }
 .bar-home img { display: block; width: 26px; height: 26px; }
 .bar nav { display: flex; gap: 2px; }
-.bar nav a { padding: 4px 13px; border-radius: 8px; font-size: 0.92rem; transition: background 0.15s; }
+.bar nav { align-items: center; }
+.bar nav a { padding: 4px 13px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; color: var(--ink); transition: background 0.15s; }
 .bar nav a:hover { background: rgba(110, 90, 168, 0.1); }
-.bar nav a[aria-current] { background: var(--accent); color: #fff; }
+.bar nav a[aria-current] { background: rgba(110, 90, 168, 0.18); color: var(--accent); }
+.bar nav a.bar-web { margin-right: 6px; background: var(--accent); color: #fff; }
+.bar nav a.bar-web:hover { background: var(--accent-hi); }
 
 /* the page's name */
 .top { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.top .mark { width: 72px; height: 72px; }
 h1 { font-weight: 600; font-size: 1.5rem; letter-spacing: -0.01em; }
 .top.hero h1 { font-size: 2rem; margin-top: 8px; }
 
-.badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
-.badge {
-  display: inline-flex; border-radius: 5px; overflow: hidden; text-decoration: none;
-  font-family: var(--mono); font-size: 0.62rem; box-shadow: 0 3px 8px rgba(70, 50, 110, 0.14);
-}
-.badge:hover { text-decoration: none; }
-.badge span { padding: 4px 9px; white-space: nowrap; }
-.badge-k { background: #4a4256; color: #efe9f6; }
-.badge-v { background: var(--accent); color: #fff; font-weight: 500; }
-
 .lede { text-align: center; color: var(--accent); max-width: 44ch; margin: 18px auto 0; text-wrap: balance; }
 
-/* home: the one action, under the lede and again at the end */
+/* home: the two ways to start */
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+.way { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 16px 16px; }
+.ways .way.panel { margin-top: 0; }
+.way h2 { margin-bottom: 4px; }
+.way p { color: var(--muted); font-size: 0.95rem; text-wrap: balance; margin-bottom: 16px; }
+.way .btn { margin-top: auto; }
+.way .btn.big { padding: 11px 18px; }
+.way-code { height: 28px; margin-top: 8px; padding: 0 10px; display: inline-flex; align-items: center; font-size: 0.85rem; color: var(--muted); }
+button.way-code { color: var(--accent); border-radius: 8px; }
+.under { color: var(--muted); max-width: 44ch; margin: -6px auto 14px; text-wrap: balance; }
+.packs .amount { font-size: 1.5rem; font-weight: 600; color: var(--ink); }
+
+/* pricing: refer a friend */
+.panel.refer { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 534px; margin: 22px auto 0; }
+.refer h2 { margin-bottom: 0; }
+.refer p { color: var(--muted); font-size: 0.95rem; }
+.refer .btn { flex-shrink: 0; border-color: var(--accent); }
+
+.cta .btn.big, .way .btn.big { white-space: nowrap; }
 .cta { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 22px; }
-.cta .badges { margin: 0; }
 .btn.big {
   font-size: 1.05rem; padding: 11px 26px; border-radius: 12px; gap: 10px;
   box-shadow: 0 6px 18px rgba(70, 50, 110, 0.24); transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
 }
 .btn.big:hover { transform: translateY(-1px); box-shadow: 0 9px 22px rgba(70, 50, 110, 0.3); }
 .btn.big svg { width: 18px; height: 18px; }
-section.end { margin-top: 56px; }
-section.end h2 { margin-bottom: 0; }
-section.end .cta { margin-top: 14px; }
-
 section { margin-top: 40px; }
 section.center h2 { text-align: center; margin-bottom: 14px; }
 h2 { font-size: 1.15rem; font-weight: 600; margin-bottom: 8px; }
@@ -170,14 +176,12 @@ footer a { color: var(--muted); }
 
 @media (max-width: 520px) {
   main { padding-top: 28px; }
+  .ways { grid-template-columns: 1fr; }
+  .way:last-child { order: -1; }      /* the add-on needs a computer */
   .price-list li { grid-template-columns: 1fr; }
 }
 
 .prose b { font-weight: 600; }
-
-/* home: the settings, as small chips */
-.chips { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 560px; margin: 0 auto; }
-.chips li { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 0.92rem; color: var(--accent); }
 
 /* quiz: one question at a time, the question list down the left */
 :root { --green: #3f7d5c; --amber: #a8730f; }
@@ -798,3 +802,11 @@ button.p-reset.armed, button.p-reset.armed:hover:not(:disabled) { color: var(--p
 .gift-steps li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .gift-steps button { flex-shrink: 0; }
 @media (max-width: 560px) { .gift { padding: 16px; } .gift-steps li { flex-wrap: wrap; } .gift-steps li > span { flex-basis: calc(100% - 38px); } .gift-steps button { margin-left: 38px; } }
+
+/* home: the packs stay side by side on a phone */
+@media (max-width: 560px) {
+  .outputs.packs { grid-template-columns: repeat(3, 1fr); gap: 0; }
+  .outputs.packs > div { padding: 0 4px; }
+  .outputs.packs > div + div { border-top: none; border-left: 1px solid var(--line); }
+  .packs .amount { font-size: 1.25rem; }
+}

@@ -80,7 +80,7 @@ FOOT = f"""</main>
 # The bar across the top of every page but the editor and the quiz player.
 def bar(current, cls=""):
     links = "\n    ".join(
-        f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label.replace("PDF Occlusion ", '<span class="bar-long">PDF Occlusion&nbsp;</span>')}</a>' for label, href, key in NAV)
+        f'<a href="{href}"{" class=\"bar-web\"" if key == "make" else ""}{" aria-current=\"page\"" if key == current else ""}>{label.replace("PDF Occlusion ", '<span class="bar-long">PDF Occlusion&nbsp;</span>')}</a>' for label, href, key in NAV)
     return f"""<header class="bar{cls}">
   <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
   <nav aria-label="Main">
@@ -134,7 +134,7 @@ GET = (f'<a class="btn primary big" href="{ANKIWEB}">'
 
 page("index.html", "PDF Occlusion for Anki",
      "PDF Occlusion is an Anki add-on that turns lecture PDFs into image occlusion cards. Generate places the boxes, writes text cards or makes a practice quiz.",
-     body='<div class="top hero"><img class="mark" src="/assets/logo.svg" alt=""><h1>PDF Occlusion for Anki</h1></div>\n' + f"""
+     body='<div class="top hero"><h1>PDF Occlusion for Anki</h1></div>\n' + f"""
 <div class="panel gift hidden" id="from-friend">
   <div class="gift-top">
     <div class="gift-n">50</div>
@@ -147,14 +147,20 @@ page("index.html", "PDF Occlusion for Anki",
     <li><span>Click <b>Generate</b>, sign in with the same Google account, and make your first cards.</span></li>
   </ol>
 </div>
-<p class="lede">Turn any PDF into Anki cards by covering the parts you want to remember.</p>
+<p class="lede">Turn any PDF into Anki cards. Cover the labels yourself, or let Generate do it.</p>
 
-<div class="cta">
-  {GET}
-  <div class="badges">
-    <span class="badge"><span class="badge-k">Add-on code</span><span class="badge-v">783821131</span></span>
-    <span class="badge"><span class="badge-k">Anki</span><span class="badge-v">23.10+</span></span>
-    <span class="badge"><span class="badge-k">License</span><span class="badge-v">MIT</span></span>
+<div class="ways">
+  <div class="panel way">
+    <h2>Anki Add-on</h2>
+    <p>Make cards inside Anki on your computer.</p>
+    {GET}
+    <button class="way-code" id="copy-code" type="button">Copy Code 783821131</button>
+  </div>
+  <div class="panel way">
+    <h2>PDF Occlusion Web</h2>
+    <p>Make cards in your browser on a tablet, phone or computer.</p>
+    <a class="btn primary big" href="/make/">Open PDF Occlusion Web</a>
+    <span class="way-code">Nothing to install</span>
   </div>
 </div>
 
@@ -163,51 +169,29 @@ page("index.html", "PDF Occlusion for Anki",
 </div>
 
 <section class="center">
-  <h2>Three Outputs from One PDF</h2>
+  <h2>What Generate Makes</h2>
   <div class="panel outputs">
-    <div><div class="name">Boxes</div><div class="what">Labels covered on the slide</div></div>
-    <div><div class="name">Cards</div><div class="what">One fact per card</div></div>
-    <div><div class="name">Quiz</div><div class="what">Explained answers, for any exam</div></div>
+    <div><div class="name">Boxes</div><div class="what">Covers the labels on each slide</div></div>
+    <div><div class="name">Text Cards</div><div class="what">Writes one fact per card</div></div>
+    <div><div class="name">Quizzes</div><div class="what">Practice questions with explained answers</div></div>
   </div>
 </section>
 
 <section class="center">
-  <h2>Works with Any PDF</h2>
-  <ul class="chips">
-    <li>Lecture slides</li>
-    <li>Anatomy atlases</li>
-    <li>Histology</li>
-    <li>Textbook figures</li>
-    <li>Tables</li>
-    <li>Vocabulary lists</li>
-    <li>Character charts</li>
-    <li>Maps</li>
-    <li>Flowcharts</li>
-    <li>Formula sheets</li>
-    <li>Board prep</li>
-  </ul>
-</section>
-
-<section class="center">
-  <h2>Set It Once</h2>
-  <ul class="chips">
-    <li>Fewer or more cards</li>
-    <li>Every label or key ones</li>
-    <li>Key phrase or whole point</li>
-    <li>Tables by cell or row</li>
-    <li>Complete, essentials or from scratch</li>
-    <li>Basic science, clinical or quick recall quizzes</li>
-    <li>Your notes PDF</li>
-    <li>Skip title and reference slides</li>
-    <li>Your own instructions</li>
-  </ul>
-</section>
-
-<section class="center end">
-  <h2>Free to Install</h2>
-  <div class="cta">{GET}</div>
+  <h2>Pricing</h2>
+  <p class="under">Placing boxes by hand is free. Generate uses credits, and every new account starts with 60 free.</p>
+  <div class="panel outputs packs">
+    <div><div class="amount">$4.99</div><div class="what">100 credits</div></div>
+    <div><div class="amount">$9.99</div><div class="what">400 credits</div></div>
+    <div><div class="amount">$24.99</div><div class="what">1,200 credits</div></div>
+  </div>
+  <div class="cta"><a class="btn primary big" href="/pricing/">Buy Credits</a></div>
 </section>
 """, script="""<script type="module">
+const copy = document.getElementById("copy-code"), copyName = copy.textContent;
+copy.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText("783821131"); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = copyName; }, 2000); } catch {}
+});
 // opened from a friend's link: what to do to get the credits. Signing in here,
 // not only in Anki, is what ties the new account to the link (app.js).
 if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {
@@ -268,7 +252,10 @@ page("pricing/index.html", "Pricing", wide=True, nav="pricing", desc=
   </div>
 </div>
 <p class="error hidden center" id="buy-error" role="alert"></p>
-<p class="center" style="margin-top:18px"><a href="/account/#refer">Refer a friend and you each get 50 credits</a></p>
+<div class="panel refer">
+  <div><h2>Refer a Friend</h2><p>You each get 50 credits.</p></div>
+  <a class="btn" href="/account/#refer">Get Your Link</a>
+</div>
 
 <div class="narrow">
 <section>

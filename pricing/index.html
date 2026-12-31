@@ -15,13 +15,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=ab3e039c">
+<link rel="stylesheet" href="/assets/site.css?v=1d96bc32">
 </head>
 <body>
 <header class="bar">
   <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
   <nav aria-label="Main">
-    <a href="/make/"><span class="bar-long">PDF Occlusion&nbsp;</span>Web</a>
+    <a href="/make/" class="bar-web"><span class="bar-long">PDF Occlusion&nbsp;</span>Web</a>
     <a href="/quiz/">Quizzes</a>
     <a href="/pricing/" aria-current="page">Pricing</a>
     <a href="/account/">Account</a>
@@ -61,7 +61,10 @@
   </div>
 </div>
 <p class="error hidden center" id="buy-error" role="alert"></p>
-<p class="center" style="margin-top:18px"><a href="/account/#refer">Refer a friend and you each get 50 credits</a></p>
+<div class="panel refer">
+  <div><h2>Refer a Friend</h2><p>You each get 50 credits.</p></div>
+  <a class="btn" href="/account/#refer">Get Your Link</a>
+</div>
 
 <div class="narrow">
 <section>
