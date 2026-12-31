@@ -351,6 +351,13 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
 
     <div class="hidden a-stack" id="signed-in">
       <p class="h-note hidden" id="paid"></p>
+      <div class="h-card hidden" id="outside">
+        <div class="h-row">
+          <div class="h-left"><div class="h-name">You Were Not Charged</div></div>
+          <div class="h-actions"><button class="h-btn" id="outside-go" type="button">Continue to Checkout</button></div>
+        </div>
+        <p class="h-text">Your billing address is outside the US, so your purchase needs our international checkout. If your bank shows a pending payment, it will disappear on its own.</p>
+      </div>
 
       <div class="h-card">
         <div class="h-row">
@@ -422,6 +429,14 @@ if (paid) {
   $("paid").textContent = `Thank you. ${{ pack_small: "100", pack_large: "1,200" }[paid] || "400"} credits were added to your account.`;
   $("paid").classList.remove("hidden");
 }
+// paid in the US checkout from an address abroad: the payment was let go
+const outside = new URLSearchParams(location.search).get("outside");
+if (outside) $("outside").classList.remove("hidden");
+$("outside-go").addEventListener("click", async (e) => {
+  e.currentTarget.disabled = true;
+  await go("/v1/checkout", { product: outside, outside: true });
+  $("outside-go").disabled = false;
+});
 // credits from the server, or pages from a server that does not count credits yet
 function credits(me) {
   const c = me.credits || {};
@@ -936,7 +951,7 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
   <p>Referral credits are added to both accounts when a new user who joined through a referral link first runs Generate in Anki. They are limited to one reward per computer and ten friends per account, and there is a monthly limit across all users. We may change or end the referral offer, and may remove credits obtained by creating accounts to refer yourself.</p>
 
   <h2>6. Payment</h2>
-  <p>Credits are sold in packs for a single payment that does not renew. Except where required by law, all fees are non-refundable. We may change prices at any time; a change does not affect credits you have already bought. You are responsible for applicable taxes.</p>
+  <p>Credits are sold in packs for a single payment that does not renew. They are sold to individuals for their own personal study, and may not be bought for, or used in, a business or other organization. Except where required by law, all fees are non-refundable. We may change prices at any time; a change does not affect credits you have already bought. You are responsible for applicable taxes.</p>
 
   <h2>7. Your Content</h2>
   <p>You retain all rights to the documents and other material you submit. You grant us a limited, non-exclusive license to process that material solely to provide the Service to you. You represent that you have all rights necessary to submit it and that doing so does not violate any law or the rights of any third party.</p>

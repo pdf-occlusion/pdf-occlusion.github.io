@@ -578,6 +578,7 @@ main.wide .narrow { max-width: 640px; margin: 0 auto; }
 .qh .a-kv dt { color: var(--muted); }
 .qh .a-kv dd { color: var(--ink); }
 .qh .h-note { font-size: 0.85rem; color: var(--accent); text-align: center; }
+.qh .h-text { margin: 0.5rem 0 0; font-size: 0.85rem; }
 .qh .a-end { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 .qh .h-btn.danger { background: var(--red); }
 .qh .h-btn.danger:hover:not(:disabled) { background: #9c3a4e; }

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=0f3adc8b">
+<link rel="stylesheet" href="/assets/site.css?v=7fc53ab4">
 </head>
 <body class="qh">
 <main class="wide">
@@ -51,6 +51,13 @@
 
     <div class="hidden a-stack" id="signed-in">
       <p class="h-note hidden" id="paid"></p>
+      <div class="h-card hidden" id="outside">
+        <div class="h-row">
+          <div class="h-left"><div class="h-name">You Were Not Charged</div></div>
+          <div class="h-actions"><button class="h-btn" id="outside-go" type="button">Continue to Checkout</button></div>
+        </div>
+        <p class="h-text">Your billing address is outside the US, so your purchase needs our international checkout. If your bank shows a pending payment, it will disappear on its own.</p>
+      </div>
 
       <div class="h-card">
         <div class="h-row">
@@ -130,6 +137,14 @@ if (paid) {
   $("paid").textContent = `Thank you. ${{ pack_small: "100", pack_large: "1,200" }[paid] || "400"} credits were added to your account.`;
   $("paid").classList.remove("hidden");
 }
+// paid in the US checkout from an address abroad: the payment was let go
+const outside = new URLSearchParams(location.search).get("outside");
+if (outside) $("outside").classList.remove("hidden");
+$("outside-go").addEventListener("click", async (e) => {
+  e.currentTarget.disabled = true;
+  await go("/v1/checkout", { product: outside, outside: true });
+  $("outside-go").disabled = false;
+});
 // credits from the server, or pages from a server that does not count credits yet
 function credits(me) {
   const c = me.credits || {};
