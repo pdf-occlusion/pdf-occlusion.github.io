@@ -562,7 +562,6 @@ main.wide .narrow { max-width: 640px; margin: 0 auto; }
 .cost-list li:first-child { border-top: none; padding-top: 0; }
 .cost-list li:last-child { padding-bottom: 0; }
 .cost-list li span:last-child { color: var(--accent); white-space: nowrap; }
-ul.dots.details { color: var(--muted); font-size: 0.94rem; }
 
 @media (max-width: 760px) {
   .plans { grid-template-columns: 1fr; max-width: 420px; }

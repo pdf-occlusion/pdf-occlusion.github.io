@@ -199,29 +199,29 @@ page("pricing/index.html", "Pricing", wide=True, desc=
 
 <div class="plans">
   <div class="panel plan" data-credits="100">
-    <h2>Small</h2>
+    <h2>100 Slides</h2>
     <div class="price"><span class="amount">$4.99</span><span class="per">one time</span></div>
     <div class="bill">Credits never expire</div>
     <div class="credits">100 credits</div>
-    <div class="gets">100 slides, or 50 quiz questions</div>
+    <div class="gets">Or use them for 50 quiz questions</div>
     <button data-buy="pack_small">Buy Credits</button>
   </div>
 
   <div class="panel plan main-plan" data-credits="400">
-    <h2>Medium</h2>
+    <h2>400 Slides</h2>
     <div class="price"><span class="amount">$9.99</span><span class="per">one time</span></div>
     <div class="bill">Credits never expire</div>
     <div class="credits">400 credits</div>
-    <div class="gets">400 slides, or 200 quiz questions</div>
+    <div class="gets">Or use them for 200 quiz questions</div>
     <button class="primary" data-buy="pack">Buy Credits</button>
   </div>
 
   <div class="panel plan" data-credits="1200">
-    <h2>Large</h2>
+    <h2>1,200 Slides</h2>
     <div class="price"><span class="amount">$24.99</span><span class="per">one time</span></div>
     <div class="bill">Credits never expire</div>
     <div class="credits">1,200 credits</div>
-    <div class="gets">1,200 slides, or 600 quiz questions</div>
+    <div class="gets">Or use them for 600 quiz questions</div>
     <button data-buy="pack_large">Buy Credits</button>
   </div>
 </div>
@@ -239,23 +239,14 @@ page("pricing/index.html", "Pricing", wide=True, desc=
     </ul>
   </div>
 </section>
-
-<section>
-  <h2>Details</h2>
-  <ul class="dots details">
-    <li>The first 10 free credits work in the Anki add-on without signing in.</li>
-    <li>Up to 5 of the free credits can be used on PDF Occlusion Web, for boxes and cards. The rest are for the Anki add-on.</li>
-    <li>Free credits are used first, then the ones you bought.</li>
-  </ul>
-</section>
 </div>
 """, script="""<script type="module">
 import { watchUser, signIn, api } from "/assets/app.js";
 let user = null;
 watchUser((u) => { user = u; });
 const err = document.getElementById("buy-error");
-// from Generate, with how many credits are missing: say which packs cover them; Medium stays the suggestion
-// unless only Large does
+// from Generate, with how many credits are missing: say which packs cover them; 400 stays the suggestion
+// unless only 1,200 does
 const need = Number(new URLSearchParams(location.search).get("need")) || 0;
 if (need > 0) {
   const cards = [...document.querySelectorAll("[data-credits]")];
