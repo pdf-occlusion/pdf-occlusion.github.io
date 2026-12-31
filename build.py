@@ -477,6 +477,7 @@ const row = (id, text) => { $(id).textContent = text || ""; $(id).classList.togg
 let allJobs = false;      // the list starts with the newest ten
 async function load() {
   const me = await api("/v1/me", { user });
+  bought = credits(me).pack;
   const c = credits(me);
   $("who").textContent = me.email || "";
   // everything the account has, free credits included; the row under it says
@@ -527,7 +528,10 @@ async function go(path, body) {
   catch (e) { err(e.message); }
 }
 $("billing").addEventListener("click", () => go("/v1/portal"));
+let bought = 0;     // paid credits left
 const asking = (on) => {
+  // bought credits go with the account and cannot come back, so the button says so
+  $("delete-yes").textContent = bought ? `Delete My Account, History and ${n(bought)} Paid Credit${bought === 1 ? "" : "s"}` : "Delete My Account and History";
   $("delete").classList.toggle("hidden", on);
   $("delete-yes").classList.toggle("hidden", !on);
   $("delete-no").classList.toggle("hidden", !on);
