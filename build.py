@@ -243,6 +243,7 @@ page("pricing/index.html", "Pricing", wide=True, desc=
 <section>
   <h2>Details</h2>
   <ul class="dots details">
+    <li>The first 10 free credits work in the Anki add-on without signing in.</li>
     <li>Up to 5 of the free credits can be used on PDF Occlusion Web, for boxes and cards. The rest are for the Anki add-on.</li>
     <li>Free credits are used first, then the ones you bought.</li>
   </ul>
