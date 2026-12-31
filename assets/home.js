@@ -53,7 +53,9 @@ function quizRow(q, tickable) {
     t.setAttribute("aria-label", `Add ${q.name} to a practice set`);
     a.append(t);
   }
-  a.append(el("span", "h-item-name", q.name));
+  const name = el("span", "h-item-name", q.name);
+  name.title = q.name;
+  a.append(name);
   const s = standing([q]);
   a.append(stat(s.seen ? [s.seen < s.total ? `${s.seen} of ${s.total} answered` : plural(s.total, "question", "questions"), `${pct(s.right, s.seen)} correct`] : [plural(q.n, "question", "questions")]));
   if (q.owner) {
@@ -63,9 +65,30 @@ function quizRow(q, tickable) {
     const d = el("button", "h-small quiet", "Delete");
     d.type = "button";
     d.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); deleteQuiz(q, d); });
-    a.append(b, d);
+    const r = el("button", "h-small", "Rename");
+    r.type = "button";
+    r.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); renameQuiz(q, a); });
+    a.append(r, b, d);
   }
   return a;
+}
+
+// the row becomes a box with the name in it, in place of the link
+function renameQuiz(q, a) {
+  const row = el("div", "h-item h-renaming");
+  const back = () => row.replaceWith(a);
+  row.append(nameForm(q.name, async (v) => {
+    if (v === q.name) return back();
+    const save = row.querySelector("[type=submit]");
+    save.disabled = true;
+    try {
+      const { name } = await api(`/v1/quiz/${enc(q.id)}`, { method: "POST", body: { name: v }, user });
+      q.name = name;
+      if (P.quizzesPlayed().some((z) => z.id === q.id)) P.noteQuiz(q.id, { name });   // History reads it from here
+      paintAll();
+    } catch (e) { err(e.message || "The quiz could not be renamed."); save.disabled = false; }
+  }, back, "Quiz name", 200));
+  a.replaceWith(row);
 }
 
 // first click arms the button, the second deletes
@@ -119,15 +142,16 @@ async function moveTo(ids, folder) {
   paintAll();
 }
 
-function nameForm(start, onSave, onCancel) {
+function nameForm(start, onSave, onCancel, label = "Group name", max = 60) {
   const f = el("form", "h-name-form");
   const i = el("input");
-  i.type = "text"; i.maxLength = 60; i.value = start; i.setAttribute("aria-label", "Group name");
+  i.type = "text"; i.maxLength = max; i.value = start; i.setAttribute("aria-label", label);
   const ok = el("button", "h-small", "Save"); ok.type = "submit";
   const no = el("button", "h-small", "Cancel"); no.type = "button";
   f.append(i, ok, no);
   f.addEventListener("submit", (e) => { e.preventDefault(); const v = i.value.trim(); if (v) onSave(v); });
   no.addEventListener("click", onCancel);
+  f.addEventListener("keydown", (e) => { if (e.key === "Escape") onCancel(); });
   setTimeout(() => { i.focus(); i.select(); });
   return f;
 }
@@ -235,7 +259,8 @@ const ONLY_NAME = { missed: "Missed Questions", unseen: "Unseen Questions", flag
 // saved only as "3 quizzes", but each quiz's name is kept here
 function testName(t) {
   const names = (t.quizzes || []).map((id) => (mine.find((q) => q.id === id) || P.quizzesPlayed().find((q) => q.id === id) || {}).name).filter(Boolean);
-  if ((t.quizzes || []).length < 2 || names.length < 2) return t.where || "Quiz";
+  if ((t.quizzes || []).length < 2) return names[0] || t.where || "Quiz";
+  if (names.length < 2) return t.where || "Quiz";
   return names.length === 2 ? names.join(" and ") : `${names[0]}, ${names[1]} and ${names.length - 2} More`;
 }
 

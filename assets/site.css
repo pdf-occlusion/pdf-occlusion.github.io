@@ -535,6 +535,8 @@ mark.hl { background: #ffe98a; color: inherit; border-radius: 2px; padding: 0.05
   .qh .h-item:has(.h-small) { flex-wrap: wrap; gap: 0.35rem 0.5rem; padding: 0.5rem 0.6rem; }
   .qh .h-item:has(.h-small) .h-item-name { flex: 1 1 calc(100% - 2.6rem); white-space: normal; overflow: visible; }
   .qh .h-item:has(.h-small) .h-stat { flex: 1 1 38%; flex-wrap: wrap; min-width: 0; row-gap: 0; }
+  /* your own quizzes have three buttons: a line of their own */
+  .qh .h-item:not(.h-test):has(.h-small) .h-stat { flex-basis: 100%; }
   .qh .h-small { height: 30px; }
   .qh .h-group-items { padding-left: 0.4rem; }
 }
