@@ -234,7 +234,7 @@ if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {
 page("pricing/index.html", "Pricing", wide=True, desc=
      "Start with 60 free credits. Buy 100 credits for $4.99, 400 for $9.99 or 1,200 for $24.99, one time. Boxes and cards use 1 credit per slide; quizzes use 2 credits per question.",
      body=top("Pricing", "pricing") + f"""
-<p class="lede">The add-on is free. Generate, which makes the boxes, cards and quizzes for you, uses credits. Every new account starts with 60 free.</p>
+<p class="lede">Generate, which makes the boxes, cards and quizzes for you, uses credits. Every new account starts with 60 free.</p>
 
 <div class="plans">
   <div class="panel plan" data-credits="100">
