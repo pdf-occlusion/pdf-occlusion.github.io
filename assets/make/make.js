@@ -2367,6 +2367,7 @@ function syncBar() {
   }
   $("w-zoom").classList.toggle("hidden", !doc);
   $("w-generate").disabled = !doc || ro;
+  $("w-generate").classList.toggle("lead", !!doc && !ro && !n);   // the next step until there are cards; then Create is
   for (const b of document.querySelectorAll("[data-cloze]")) { b.disabled = !doc || ro; b.classList.toggle("on", !!doc && !ed.armed && ed.tool === "words"); }
   const create = $("w-create");
   create.disabled = !doc || !n || ro;

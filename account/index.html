@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=09e0bf0c">
+<link rel="stylesheet" href="/assets/site.css?v=0f3adc8b">
 </head>
 <body class="qh">
 <main class="wide">
@@ -73,7 +73,7 @@
       <div class="h-card hidden" id="refer">
         <div class="h-row">
           <div class="h-left"><div class="h-name">Refer a Friend</div><div class="h-count" id="refer-count"></div></div>
-          <div class="h-actions"><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
+          <div class="h-actions"><a class="h-btn outline" id="refer-email" href="/account/">Send Email</a><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
         </div>
         <div class="h-list"><div class="h-empty" id="refer-how"></div></div>
       </div>
@@ -196,9 +196,22 @@ async function load() {
   $("refer").classList.toggle("hidden", !f);
   if (f) {
     link = f.url;
+    // opens in their own mail app, so the invite comes from someone the friend knows
+    $("refer-email").href = `mailto:?subject=${encodeURIComponent(`${n(f.credits)} free credits for PDF Occlusion`)}&body=${encodeURIComponent(
+      `Hi,
+
+I've been using PDF Occlusion to turn PDFs into Anki cards. It covers the labels on a slide, writes text cards and makes practice quizzes.
+
+Sign up with my link and run Generate in Anki, and we each get ${n(f.credits)} extra credits:
+
+${f.url}
+`)}`;
+    $("refer-email").classList.toggle("hidden", f.friends >= f.friends_max);
     $("refer-how").textContent = `You each get ${n(f.credits)} credits when a friend signs up with your link and runs Generate in Anki.`;
     $("refer-count").textContent = f.friends ? `${f.friends} of ${f.friends_max} friends` : "";
     $("refer-copy").disabled = f.friends >= f.friends_max;
+    // sent here by a Refer a Friend button elsewhere
+    if (location.hash === "#refer") { $("refer").scrollIntoView({ block: "center" }); $("refer").style.borderColor = "var(--accent)"; }
   }
   const dev = $("devices"); dev.replaceChildren();
   for (const d of me.devices) dev.append(item(d.label || "Anki", d.last_used ? `Last used ${when(d.last_used)}` : `Linked ${when(d.created_at)}`, d.id ? signOutOne(d) : null));

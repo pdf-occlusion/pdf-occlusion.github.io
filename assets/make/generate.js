@@ -98,6 +98,7 @@ async function call(ed, path, body) {
   return data;
 }
 
+const REFER = `${SITE}/account/#refer`;
 const fmt = (n) => Number(n).toLocaleString("en-US");
 // the pack to suggest: Medium, or Large when that is what covers what is missing (/pricing/ has all of them)
 const packFor = (b, missing) => {
@@ -186,6 +187,7 @@ function openDialog(ed) {
     <div class="g-foot">
       <div class="g-paid hidden"><span class="g-paidtext"></span> <a href="${ANKIWEB}" target="_blank" rel="noopener">Get the Add-on</a></div>
       <button class="g-start w-primary" type="button"></button>
+      <button class="w-secondary g-refer hidden" type="button">Refer a Friend</button>
       <div class="g-cost"><span class="g-need"></span><span class="g-left"></span></div>
     </div>`;
   const $ = (sel) => root.querySelector(sel);
@@ -389,6 +391,10 @@ function openDialog(ed) {
     const units = trial ? ["free slide", "free slides"] : ["credit", "credits"];
     $(".g-need").textContent = `${fmt(need)} ${units[need === 1 ? 0 : 1]}`;
     $(".g-need").classList.toggle("short", !!st.short);
+    // out of credits: a friend is the other way to get some
+    const refer = b.referral && b.referral.friends < b.referral.friends_max;
+    $(".g-refer").classList.toggle("hidden", !st.short || !refer || tooMany);
+    if (refer) $(".g-refer").title = `${fmt(b.referral.credits)} credits each`;
     $(".g-left").textContent = trial || left === null ? "" : `${fmt(left)} left`;
 
     // the one button says what pressing it does
@@ -458,6 +464,7 @@ function openDialog(ed) {
       ${parts.length ? `<button class="w-item" type="button" disabled>${parts.join(", ")}</button>` : ""}
       <div class="w-sep"></div>
       <button class="w-item" type="button" data-a="buy">Buy Credits</button>
+      ${b.referral ? '<button class="w-item" type="button" data-a="refer">Refer a Friend</button>' : ""}
       <button class="w-item" type="button" data-a="account">Account</button>
       <button class="w-item" type="button" data-a="review">Leave a Review</button>
       <div class="w-sep"></div>
@@ -472,6 +479,7 @@ function openDialog(ed) {
       if (!a) return;
       pop.remove();
       if (a === "buy") window.open(`${SITE}/pricing/`, "_blank");
+      else if (a === "refer") window.open(REFER, "_blank");
       else if (a === "account") window.open(`${SITE}/account/`, "_blank");
       else if (a === "review") window.open(ANKIWEB, "_blank");
       else if (a === "out") sign();
@@ -481,6 +489,7 @@ function openDialog(ed) {
   }
 
   $(".g-who").addEventListener("click", accountMenu);
+  $(".g-refer").addEventListener("click", () => window.open(REFER, "_blank"));
   $(".g-x").addEventListener("click", () => close());
   $(".g-start").addEventListener("click", () => {
     if (!ed.user) { sign(); return; }

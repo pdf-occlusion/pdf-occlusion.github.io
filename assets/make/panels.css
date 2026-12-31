@@ -173,6 +173,7 @@
 .g-paid { line-height: 1.4; }
 .g-paid a { color: var(--w-accent); white-space: nowrap; }
 .g-panel .g-start { width: 100%; height: 36px; display: flex; align-items: center; justify-content: center; }
+.g-panel .g-refer { display: flex; align-items: center; justify-content: center; width: 100%; height: 34px; margin-top: 6px; }
 .g-cost { display: flex; justify-content: space-between; color: var(--w-sub); }
 .g-need.short { color: #d93025; }
 

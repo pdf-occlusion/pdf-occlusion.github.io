@@ -132,8 +132,19 @@ GET = (f'<a class="btn primary big" href="{ANKIWEB}">'
 page("index.html", "PDF Occlusion for Anki",
      "PDF Occlusion is an Anki add-on that turns lecture PDFs into image occlusion cards. Generate places the boxes, writes text cards or makes a practice quiz.",
      body=top("PDF Occlusion for Anki", small=False) + f"""
+<div class="panel gift hidden" id="from-friend">
+  <div class="gift-top">
+    <div class="gift-n">50</div>
+    <div><div class="gift-t">Free Credits from a Friend</div><div class="gift-how" id="gift-how">Follow these steps to get them.</div></div>
+  </div>
+  <ol class="gift-steps" id="gift-steps">
+    <li><span>Sign in here.</span><button class="primary" id="gift-in" type="button">{{G_ICON}}Sign In with Google</button></li>
+    <li><span>In Anki, open <b>Tools &gt; Add-ons &gt; Get Add-ons</b>, paste <b>783821131</b>, then restart Anki.</span><button id="gift-code" type="button">Copy Code</button></li>
+    <li><span>In Anki, open <b>Tools &gt; PDF Occlusion</b> and choose a PDF.</span></li>
+    <li><span>Click <b>Generate</b>, sign in with the same Google account, and make your first cards.</span></li>
+  </ol>
+</div>
 <p class="lede">Turn any PDF into Anki cards by covering the parts you want to remember.</p>
-<p class="note center hidden" id="from-friend" style="text-wrap:balance">A friend sent you 50 extra credits. Sign in and run Generate in Anki to get them.</p>
 
 <div class="cta">
   {GET}
@@ -193,8 +204,30 @@ page("index.html", "PDF Occlusion for Anki",
   <h2>Free to Install</h2>
   <div class="cta">{GET}</div>
 </section>
-""", script="""<script>
-if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) document.getElementById("from-friend").classList.remove("hidden");
+""", script="""<script type="module">
+// opened from a friend's link: what to do to get the credits. Signing in here,
+// not only in Anki, is what ties the new account to the link (app.js).
+if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {
+  const $ = (id) => document.getElementById(id);
+  $("from-friend").classList.remove("hidden");
+  const { watchUser, signIn, referralOk } = await import("/assets/app.js");
+  $("gift-in").addEventListener("click", () => signIn().catch((e) => { $("gift-how").textContent = e.message; }));
+  $("gift-code").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("783821131"); $("gift-code").textContent = "Copied"; setTimeout(() => { $("gift-code").textContent = "Copy Code"; }, 2000); } catch {}
+  });
+  watchUser((u) => {
+    if (!u) return;
+    if (!referralOk()) {
+      $("gift-how").textContent = "This offer is only for new accounts, or this link has reached its limit.";
+      $("gift-steps").classList.add("hidden");
+      return;
+    }
+    const li = $("gift-in").closest("li");
+    li.classList.add("done");
+    li.firstElementChild.textContent = `Signed in as ${u.email}.`;
+    $("gift-in").remove();
+  });
+}
 </script>""")
 
 # ------------------------------------------------------------------ pricing
@@ -232,6 +265,7 @@ page("pricing/index.html", "Pricing", wide=True, desc=
   </div>
 </div>
 <p class="error hidden center" id="buy-error" role="alert"></p>
+<p class="center" style="margin-top:18px"><a href="/account/#refer">Refer a friend and you each get 50 credits</a></p>
 
 <div class="narrow">
 <section>
@@ -339,7 +373,7 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
       <div class="h-card hidden" id="refer">
         <div class="h-row">
           <div class="h-left"><div class="h-name">Refer a Friend</div><div class="h-count" id="refer-count"></div></div>
-          <div class="h-actions"><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
+          <div class="h-actions"><a class="h-btn outline" id="refer-email" href="/account/">Send Email</a><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
         </div>
         <div class="h-list"><div class="h-empty" id="refer-how"></div></div>
       </div>
@@ -454,9 +488,15 @@ async function load() {
   $("refer").classList.toggle("hidden", !f);
   if (f) {
     link = f.url;
+    // opens in their own mail app, so the invite comes from someone the friend knows
+    $("refer-email").href = `mailto:?subject=${encodeURIComponent(`${n(f.credits)} free credits for PDF Occlusion`)}&body=${encodeURIComponent(
+      `Hi,\n\nI've been using PDF Occlusion to turn PDFs into Anki cards. It covers the labels on a slide, writes text cards and makes practice quizzes.\n\nSign up with my link and run Generate in Anki, and we each get ${n(f.credits)} extra credits:\n\n${f.url}\n`)}`;
+    $("refer-email").classList.toggle("hidden", f.friends >= f.friends_max);
     $("refer-how").textContent = `You each get ${n(f.credits)} credits when a friend signs up with your link and runs Generate in Anki.`;
     $("refer-count").textContent = f.friends ? `${f.friends} of ${f.friends_max} friends` : "";
     $("refer-copy").disabled = f.friends >= f.friends_max;
+    // sent here by a Refer a Friend button elsewhere
+    if (location.hash === "#refer") { $("refer").scrollIntoView({ block: "center" }); $("refer").style.borderColor = "var(--accent)"; }
   }
   const dev = $("devices"); dev.replaceChildren();
   for (const d of me.devices) dev.append(item(d.label || "Anki", d.last_used ? `Last used ${when(d.last_used)}` : `Linked ${when(d.created_at)}`, d.id ? signOutOne(d) : null));

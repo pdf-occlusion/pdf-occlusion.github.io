@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=09e0bf0c">
+<link rel="stylesheet" href="/assets/site.css?v=0f3adc8b">
 </head>
 <body>
 <main>
@@ -30,8 +30,19 @@
   </nav>
 </div>
 
+<div class="panel gift hidden" id="from-friend">
+  <div class="gift-top">
+    <div class="gift-n">50</div>
+    <div><div class="gift-t">Free Credits from a Friend</div><div class="gift-how" id="gift-how">Follow these steps to get them.</div></div>
+  </div>
+  <ol class="gift-steps" id="gift-steps">
+    <li><span>Sign in here.</span><button class="primary" id="gift-in" type="button"><svg class="g-icon" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>Sign In with Google</button></li>
+    <li><span>In Anki, open <b>Tools &gt; Add-ons &gt; Get Add-ons</b>, paste <b>783821131</b>, then restart Anki.</span><button id="gift-code" type="button">Copy Code</button></li>
+    <li><span>In Anki, open <b>Tools &gt; PDF Occlusion</b> and choose a PDF.</span></li>
+    <li><span>Click <b>Generate</b>, sign in with the same Google account, and make your first cards.</span></li>
+  </ol>
+</div>
 <p class="lede">Turn any PDF into Anki cards by covering the parts you want to remember.</p>
-<p class="note center hidden" id="from-friend" style="text-wrap:balance">A friend sent you 50 extra credits. Sign in and run Generate in Anki to get them.</p>
 
 <div class="cta">
   <a class="btn primary big" href="https://ankiweb.net/shared/info/783821131"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Get the Add-on</a>
@@ -99,8 +110,30 @@
     <a href="mailto:support@pdf-occlusion.com">Help</a>
   </nav>
 </footer>
-<script>
-if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) document.getElementById("from-friend").classList.remove("hidden");
+<script type="module">
+// opened from a friend's link: what to do to get the credits. Signing in here,
+// not only in Anki, is what ties the new account to the link (app.js).
+if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {
+  const $ = (id) => document.getElementById(id);
+  $("from-friend").classList.remove("hidden");
+  const { watchUser, signIn, referralOk } = await import("/assets/app.js");
+  $("gift-in").addEventListener("click", () => signIn().catch((e) => { $("gift-how").textContent = e.message; }));
+  $("gift-code").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("783821131"); $("gift-code").textContent = "Copied"; setTimeout(() => { $("gift-code").textContent = "Copy Code"; }, 2000); } catch {}
+  });
+  watchUser((u) => {
+    if (!u) return;
+    if (!referralOk()) {
+      $("gift-how").textContent = "This offer is only for new accounts, or this link has reached its limit.";
+      $("gift-steps").classList.add("hidden");
+      return;
+    }
+    const li = $("gift-in").closest("li");
+    li.classList.add("done");
+    li.firstElementChild.textContent = `Signed in as ${u.email}.`;
+    $("gift-in").remove();
+  });
+}
 </script>
 <script>
 (function () {

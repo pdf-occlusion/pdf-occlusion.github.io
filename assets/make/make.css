@@ -105,6 +105,11 @@ html.mk-html main.wide { max-width: none; padding: 0; }
 .w-generate svg.i { width: 18px; height: 18px; }
 .w-generate:hover { background: var(--w-tint-hover); }
 .w-generate:active { background: var(--w-tint-down); }
+.w-generate.lead { background: var(--w-accent); color: #fff; }
+.w-generate.lead:hover { background: var(--w-accent-hover); --bc: var(--w-accent-hover); }
+.w-generate.lead:active { background: var(--w-accent-down); --bc: var(--w-accent-down); }
+/* its panel is open: the panel's own button is the next step */
+.w:has(.g-panel:not(.hidden)) .w-generate.lead { --bc: var(--w-accent); background: var(--w-tint); color: var(--w-tint-text); }
 .w-generate:disabled { background: var(--w-off-bg); --bc: var(--w-off-bg); color: var(--w-off-fg); cursor: default; }
 @media (max-width: 760px) { .w-generate { padding: 0 10px; } }
 

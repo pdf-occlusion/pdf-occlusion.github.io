@@ -47,9 +47,19 @@ async function claimReferral(user) {
   try { code = localStorage.getItem("po-ref"); } catch {}
   if (!code) return;
   const done = () => { try { localStorage.removeItem("po-ref"); } catch {} };
-  const call = api("/v1/referral", { method: "POST", body: { code }, user }).then(done, (e) => { if (e.status && e.status < 500) done(); });
+  const call = api("/v1/referral", { method: "POST", body: { code }, user }).then((r) => {
+    done();
+    // the page beacon keeps the code again on a reload: remember it was accepted
+    claimed = !!r.ok;
+    try { if (r.ok) localStorage.setItem("po-ref-ok", user.uid); else claimed = localStorage.getItem("po-ref-ok") === user.uid; } catch {}
+  }, (e) => { if (e.status && e.status < 500) done(); });
   await Promise.race([call, new Promise((ok) => setTimeout(ok, 4000))]);
 }
+
+// Whether the account signed in here was accepted as a friend's referral. True
+// too when the server could not be asked: only its own answer rules it out.
+let claimed = null;
+export const referralOk = () => claimed !== false;
 
 // Calls back with the signed-in user, or null, now and on every change.
 export async function watchUser(cb) {

@@ -783,3 +783,18 @@ button.p-reset.armed, button.p-reset.armed:hover:not(:disabled) { color: var(--p
   .is-play .q-card { padding: 1.1rem 1rem; }
   .is-play .q-buttons { width: 100%; justify-content: space-between; }
 }
+
+/* the home page, opened from a friend's link */
+.gift { width: fit-content; max-width: 100%; margin: 22px auto 0; padding: 20px 24px; border: 1.5px solid var(--accent); text-align: left; }
+.gift.hidden, .gift .hidden { display: none; }
+.gift-top { display: flex; align-items: center; gap: 16px; }
+.gift-n { flex-shrink: 0; min-width: 72px; padding: 8px 12px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 2rem; font-weight: 600; line-height: 1.2; text-align: center; }
+.gift-t { font-size: 1.2rem; font-weight: 600; color: var(--ink); }
+.gift-how { margin-top: 2px; color: var(--accent); }
+.gift-steps { list-style: none; margin: 16px 0 0; padding: 0; counter-reset: gift; }
+.gift-steps li { counter-increment: gift; display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(110, 90, 168, 0.18); color: var(--ink); }
+.gift-steps li::before { content: counter(gift); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: rgba(110, 90, 168, 0.14); color: var(--accent); font-weight: 600; line-height: 26px; text-align: center; }
+.gift-steps li.done::before { content: "\2713"; background: var(--accent); color: #fff; }
+.gift-steps li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.gift-steps button { flex-shrink: 0; }
+@media (max-width: 560px) { .gift { padding: 16px; } .gift-steps li { flex-wrap: wrap; } .gift-steps li > span { flex-basis: calc(100% - 38px); } .gift-steps button { margin-left: 38px; } }
