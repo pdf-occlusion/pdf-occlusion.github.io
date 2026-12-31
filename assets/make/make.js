@@ -3050,8 +3050,27 @@ watchUser(async (u) => {
   await refreshServer();
   if (openPop?.id === "w-pop-create") showCreate();
 });
-// open what was open last, as the add-on reopens its last session
+// A PDF picked on the front page, left in this browser's storage (build.py, home).
+function takeHandoff() {
+  if (location.hash !== "#open") return Promise.resolve(null);
+  history.replaceState(null, "", location.pathname + location.search);
+  return new Promise((ok) => {
+    const r = indexedDB.open("po-handoff", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("file");
+    r.onerror = () => ok(null);
+    r.onsuccess = () => {
+      const tx = r.result.transaction("file", "readwrite"), st = tx.objectStore("file"), got = st.get("pdf");
+      st.delete("pdf");
+      const done = (v) => { r.result.close(); ok(v); };
+      tx.oncomplete = () => done(got.result ? new File([got.result.bytes], got.result.name, { type: "application/pdf" }) : null);
+      tx.onerror = tx.onabort = () => done(null);
+    };
+  });
+}
+// open that, or what was open last, as the add-on reopens its last session
 const start = new URLSearchParams(location.search).get("doc");
-(start ? Promise.resolve(start) : idb.all().then((docs) => docs.sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id))
+const picked = await takeHandoff();
+if (picked) addFile(picked);
+else (start ? Promise.resolve(start) : idb.all().then((docs) => docs.sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id))
   .then((id) => { if (id && !ed.doc) openDoc(id); })
   .catch(() => {});

@@ -80,7 +80,7 @@ FOOT = f"""</main>
 # The bar across the top of every page but the editor and the quiz player.
 def bar(current, cls=""):
     links = "\n    ".join(
-        f'<a href="{href}"{" class=\"bar-web\"" if key == "make" else ""}{" aria-current=\"page\"" if key == current else ""}>{label.replace("PDF Occlusion ", '<span class="bar-long">PDF Occlusion&nbsp;</span>')}</a>' for label, href, key in NAV)
+        f'<a href="{href}"{" aria-current=\"page\"" if key == current else ""}>{label.replace("PDF Occlusion ", '<span class="bar-long">PDF Occlusion&nbsp;</span>')}</a>' for label, href, key in NAV)
     return f"""<header class="bar{cls}">
   <a class="bar-home" href="/" aria-label="PDF Occlusion Home"><img src="/assets/logo.svg" alt=""><span>PDF Occlusion</span></a>
   <nav aria-label="Main">
@@ -128,13 +128,18 @@ G_ICON = ('<svg class="g-icon" viewBox="0 0 18 18" aria-hidden="true"><path fill
           '<path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>')
 
 # ------------------------------------------------------------------ home
-GET = (f'<a class="btn primary big" href="{ANKIWEB}">'
-       '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" '
-       'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Get the Add-on</a>')
+# The demo slide, 960 x 540, with its labels: (left, top, right, bottom).
+LABELS = [("Lysosome", 60, 147, 129, 167), ("Rough ER", 833, 162, 900, 182), ("Plasma membrane", 60, 212, 189, 232),
+          ("Ribosomes", 824, 232, 900, 252), ("Nucleolus", 60, 282, 129, 302), ("Golgi apparatus", 789, 332, 900, 352),
+          ("Nucleus", 60, 352, 116, 372), ("Lysosome", 831, 412, 900, 432), ("Mitochondrion", 60, 422, 163, 442)]
+COVERS = "\n    ".join(
+    f'<button type="button" class="cover" data-label="{name}" aria-label="Show Label {i + 1}" style="left:{(x0 - 5) / 9.6:.2f}%;top:{(y0 - 3) / 5.4:.2f}%;'
+    f'width:{(x1 - x0 + 10) / 9.6:.2f}%;height:{(y1 - y0 + 6) / 5.4:.2f}%;--i:{i}"></button>'
+    for i, (name, x0, y0, x1, y1) in enumerate(LABELS))
 
 page("index.html", "PDF Occlusion for Anki",
-     "PDF Occlusion is an Anki add-on that turns lecture PDFs into image occlusion cards. Generate places the boxes, writes text cards or makes a practice quiz.",
-     body='<div class="top hero"><h1>PDF Occlusion for Anki</h1></div>\n' + f"""
+     "Turn lecture PDFs into Anki image occlusion cards, in your browser or with the Anki add-on. Generate places the boxes, writes text cards or makes a practice quiz.",
+     wide=True, body='<div class="top hero"><h1>Turn Any PDF into Anki Cards</h1></div>\n' + f"""
 <div class="panel gift hidden" id="from-friend">
   <div class="gift-top">
     <div class="gift-n">50</div>
@@ -147,51 +152,68 @@ page("index.html", "PDF Occlusion for Anki",
     <li><span>Click <b>Generate</b>, sign in with the same Google account, and make your first cards.</span></li>
   </ol>
 </div>
-<p class="lede">Turn any PDF into Anki cards. Cover the labels yourself, or let Generate do it.</p>
+<p class="lede">Cover the labels, then recall them in Anki.</p>
 
-<div class="ways">
-  <div class="panel way">
-    <h2>Anki Add-on</h2>
-    <p>Make cards inside Anki on your computer.</p>
-    {GET}
-    <button class="way-code" id="copy-code" type="button">Copy Code 783821131</button>
-  </div>
-  <div class="panel way">
-    <h2>PDF Occlusion Web</h2>
-    <p>Make cards in your browser on a tablet, phone or computer.</p>
-    <a class="btn primary big" href="/make/">Open PDF Occlusion Web</a>
-    <span class="way-code">Nothing to install</span>
-  </div>
+<div class="start">
+  <button class="primary" id="start" type="button">Open a PDF</button>
+  <input type="file" id="start-file" accept="application/pdf,.pdf" hidden>
+  <p class="error hidden" id="start-error" role="alert"></p>
+  <a class="start-addon" href="{ANKIWEB}">Get the Anki Add-on</a>
 </div>
 
-<div class="panel demo">
-  <img src="/assets/demo.gif" width="840" height="525" alt="PDF Occlusion open in Anki, placing boxes over the labels of a physiology slide">
+<div class="panel slide" id="slide">
+  <div class="slide-in">
+    <img src="/assets/cell.webp" width="2000" height="1125" alt="A physiology slide of the cell with its labels covered">
+    {COVERS}
+  </div>
 </div>
-
-<section class="center">
-  <h2>What Generate Makes</h2>
-  <div class="panel outputs">
-    <div><div class="name">Boxes</div><div class="what">Covers the labels on each slide</div></div>
-    <div><div class="name">Text Cards</div><div class="what">Writes one fact per card</div></div>
-    <div><div class="name">Quizzes</div><div class="what">Practice questions with explained answers</div></div>
-  </div>
-</section>
-
-<section class="center">
-  <h2>Pricing</h2>
-  <p class="under">Placing boxes by hand is free. Generate uses credits, and every new account starts with 60 free.</p>
-  <div class="panel outputs packs">
-    <div><div class="amount">$4.99</div><div class="what">100 credits</div></div>
-    <div><div class="amount">$9.99</div><div class="what">400 credits</div></div>
-    <div><div class="amount">$24.99</div><div class="what">1,200 credits</div></div>
-  </div>
-  <div class="cta"><a class="btn primary big" href="/pricing/">Buy Credits</a></div>
-</section>
 """, script="""<script type="module">
-const copy = document.getElementById("copy-code"), copyName = copy.textContent;
-copy.addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText("783821131"); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = copyName; }, 2000); } catch {}
+const byId = (id) => document.getElementById(id);
+// The PDF goes to the editor through this browser's own storage: nothing is
+// uploaded, and the editor (make.js, takeHandoff) opens it and clears it.
+const hand = (file, bytes) => new Promise((ok, no) => {
+  const r = indexedDB.open("po-handoff", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("file");
+  r.onerror = () => no(r.error);
+  r.onsuccess = () => {
+    const tx = r.result.transaction("file", "readwrite");
+    tx.objectStore("file").put({ name: file.name, bytes }, "pdf");
+    tx.oncomplete = () => { r.result.close(); ok(); };
+    tx.onerror = tx.onabort = () => no(tx.error);
+  };
 });
+async function openPdf(file) {
+  if (!file) return;
+  const say = (m) => { byId("start-error").textContent = m; byId("start-error").classList.toggle("hidden", !m); };
+  if (!/pdf$/i.test(file.type) && !/\\.pdf$/i.test(file.name)) { say("That isn't a PDF."); return; }
+  say("");
+  byId("start").disabled = true;
+  byId("start").textContent = "Opening";
+  try { await hand(file, await file.arrayBuffer()); location.href = "/make/#open"; }
+  // storage is off in this browser: the editor asks for the file itself
+  catch { location.href = "/make/"; }
+}
+byId("start").addEventListener("click", () => byId("start-file").click());
+byId("start-file").addEventListener("change", (e) => { openPdf(e.target.files[0]); e.target.value = ""; });
+// back from the editor: the page may come from the browser's memory as it was left
+addEventListener("pageshow", () => { byId("start").disabled = false; byId("start").textContent = "Open a PDF"; });
+// a PDF can be dropped anywhere on the page
+let over = 0;
+const dropping = (on) => byId("slide").classList.toggle("dropping", on);
+addEventListener("dragenter", (e) => { e.preventDefault(); over++; dropping(true); });
+addEventListener("dragleave", () => { if (--over <= 0) { over = 0; dropping(false); } });
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => { e.preventDefault(); over = 0; dropping(false); openPdf(e.dataTransfer.files[0]); });
+
+// The slide: boxes land on the labels, then one at a time is asked, as in Anki.
+const covers = [...document.querySelectorAll(".cover")];
+const ask = () => {
+  const next = covers.find((c) => !c.classList.contains("shown"));
+  for (const c of covers) c.classList.toggle("asked", c === next);
+  if (!next) setTimeout(() => { for (const c of covers) { c.classList.remove("shown"); c.setAttribute("aria-label", `Show Label ${covers.indexOf(c) + 1}`); } ask(); }, 1600);
+};
+for (const c of covers) c.addEventListener("click", () => { c.classList.add("shown"); c.setAttribute("aria-label", c.dataset.label); ask(); });
+ask();
 // opened from a friend's link: what to do to get the credits. Signing in here,
 // not only in Anki, is what ties the new account to the link (app.js).
 if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) {
