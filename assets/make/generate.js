@@ -99,6 +99,11 @@ async function call(ed, path, body) {
 }
 
 const fmt = (n) => Number(n).toLocaleString("en-US");
+// the pack to suggest: Medium, or Large when that is what covers what is missing (/pricing/ has all of them)
+const packFor = (b, missing) => {
+  const packs = (b?.packs || []).filter((p) => p.id !== "pack_small").sort((x, y) => x.credits - y.credits);
+  return packs.find((p) => p.credits >= missing) || packs.at(-1) || null;
+};
 const creditsLeft = (b) => {
   if (!b) return null;
   // what a run from here can spend: paid credits (the server says), else the one balance
@@ -358,6 +363,9 @@ function openDialog(ed) {
     // free slides cover the run when the paid credits don't
     const trial = !quiz && need > 0 && need <= st.trial && !(left !== null && need <= left);
     st.short = st.signed && left !== null && need > left && !trial;
+    st.missing = st.short ? need - left : 0;
+    const tooMany = !quiz && n > MAX_SLIDES;
+    const pack = st.short ? packFor(b, st.missing) : null;
 
     // a few words beside each choice saying what it does
     const old = make === "occlusion" ? list.filter(boxed).length : 0;
@@ -373,7 +381,10 @@ function openDialog(ed) {
     const freeN = `${st.trial} slide${st.trial !== 1 ? "s" : ""}`;
     $(".g-paidtext").textContent = !st.trial ? "Generate on the website uses paid credits. Free credits work in the Anki add-on."
       : `${st.signed ? "You can" : "Sign in and"} make ${freeN} free here. More slides, and quizzes, use paid credits.`;
-    $(".g-paid").classList.toggle("hidden", st.signed && !st.short);
+    $(".g-paid").classList.toggle("hidden", st.signed && !st.short && !tooMany);
+    if (tooMany) $(".g-paidtext").textContent = `Generate takes up to ${fmt(MAX_SLIDES)} slides at a time. Choose fewer slides.`;
+    else if (st.short) $(".g-paidtext").textContent = `${quiz ? "This quiz" : n === all ? "This PDF" : "This"} needs ${fmt(need)} credits. You have ${fmt(left)}.${st.trial ? ` You can make ${freeN} free here.` : ""}`;
+    $(".g-paid a").classList.toggle("hidden", tooMany);
 
     const units = trial ? ["free slide", "free slides"] : ["credit", "credits"];
     $(".g-need").textContent = `${fmt(need)} ${units[need === 1 ? 0 : 1]}`;
@@ -383,9 +394,9 @@ function openDialog(ed) {
     // the one button says what pressing it does
     const what = make === "occlusion" ? "Make Boxes" : "Make Cards";
     const start = $(".g-start");
-    start.textContent = !st.signed ? "Sign In" : st.short ? "Buy Credits"
+    start.textContent = !st.signed ? "Sign In" : st.short && !tooMany ? (pack ? `Get ${fmt(pack.credits)} Credits for ${pack.amount}` : "Buy Credits")
       : quiz ? `Make ${fmt(q)} Questions` : !n ? what : st.scope === "current" ? `${what} on This Slide` : `${what} on ${fmt(n)} Slide${n !== 1 ? "s" : ""}`;
-    start.disabled = st.signed && !st.short && (n === 0 || (own && !custom.value.trim()));
+    start.disabled = st.signed && (tooMany || !st.short) && (tooMany || n === 0 || (own && !custom.value.trim()));
   }
 
   function gather() {
@@ -473,7 +484,7 @@ function openDialog(ed) {
   $(".g-x").addEventListener("click", () => close());
   $(".g-start").addEventListener("click", () => {
     if (!ed.user) { sign(); return; }
-    if (st.short) { window.open(`${SITE}/pricing/`, "_blank"); return; }
+    if (st.short) { window.open(`${SITE}/pricing/?need=${st.missing}`, "_blank"); return; }
     const chosen = gather(), idxs = slides(), scope = st.make === "quiz" ? "all" : st.scope;
     close();
     startRun(ed, { ...chosen, scope }, idxs);

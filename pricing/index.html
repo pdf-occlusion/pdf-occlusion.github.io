@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing</title>
-<meta name="description" content="Start with 60 free credits. Monthly is $14.99 and Yearly is $149.90, each with 1,200 credits per month, or buy 400 credits for $9.99. Boxes and cards use 1 credit per slide; quizzes use 2 credits per question.">
+<meta name="description" content="Start with 60 free credits. Buy 100 credits for $4.99, 400 for $9.99 or 1,200 for $24.99, one time. Boxes and cards use 1 credit per slide; quizzes use 2 credits per question.">
 <meta property="og:title" content="PDF Occlusion for Anki">
 <meta property="og:description" content="An Anki add-on that turns lecture PDFs into flashcards and quizzes.">
 <meta property="og:image" content="https://pdf-occlusion.com/assets/og.png">
@@ -31,40 +31,34 @@
   </nav>
 </div>
 
-<p class="lede">The add-on is free. Generate, which makes the boxes, cards and quizzes for you, uses credits.</p>
+<p class="lede">The add-on is free. Generate, which makes the boxes, cards and quizzes for you, uses credits. Every new account starts with 60 free.</p>
 
 <div class="plans">
-  <div class="panel plan">
-    <h2>Free</h2>
-    <div class="price"><span class="amount">$0</span></div>
-    <div class="bill">For every new account</div>
-    <div class="credits">60 credits</div>
-    <div class="gets">60 slides, or 30 quiz questions</div>
-    <a class="btn" href="/account/">Sign In</a>
+  <div class="panel plan" data-credits="100">
+    <h2>Small</h2>
+    <div class="price"><span class="amount">$4.99</span><span class="per">one time</span></div>
+    <div class="bill">Credits never expire</div>
+    <div class="credits">100 credits</div>
+    <div class="gets">100 slides, or 50 quiz questions</div>
+    <button data-buy="pack_small">Buy Credits</button>
   </div>
 
-  <div class="panel plan main-plan">
-    <div class="plan-head">
-      <h2>Subscription</h2>
-      <div class="seg" role="group" aria-label="Billing">
-        <button type="button" class="on" data-term="monthly" aria-pressed="true">Monthly</button>
-        <button type="button" data-term="yearly" aria-pressed="false">Yearly</button>
-      </div>
-    </div>
-    <div class="price"><span class="amount" id="sub-amount">$14.99</span><span class="per">per month</span></div>
-    <div class="bill" id="sub-bill">Billed monthly</div>
-    <div class="credits">1,200 credits every month</div>
-    <div class="gets">1,200 slides, or 600 quiz questions</div>
-    <button class="primary" data-buy="monthly" id="sub-buy">Subscribe</button>
-  </div>
-
-  <div class="panel plan">
-    <h2>Credit Pack</h2>
+  <div class="panel plan main-plan" data-credits="400">
+    <h2>Medium</h2>
     <div class="price"><span class="amount">$9.99</span><span class="per">one time</span></div>
     <div class="bill">Credits never expire</div>
     <div class="credits">400 credits</div>
     <div class="gets">400 slides, or 200 quiz questions</div>
-    <button data-buy="pack">Buy Credits</button>
+    <button class="primary" data-buy="pack">Buy Credits</button>
+  </div>
+
+  <div class="panel plan" data-credits="1200">
+    <h2>Large</h2>
+    <div class="price"><span class="amount">$24.99</span><span class="per">one time</span></div>
+    <div class="bill">Credits never expire</div>
+    <div class="credits">1,200 credits</div>
+    <div class="gets">1,200 slides, or 600 quiz questions</div>
+    <button data-buy="pack_large">Buy Credits</button>
   </div>
 </div>
 <p class="error hidden center" id="buy-error" role="alert"></p>
@@ -85,9 +79,8 @@
 <section>
   <h2>Details</h2>
   <ul class="dots details">
-    <li>Subscription credits renew each month. Credit Pack credits are used after those run out.</li>
     <li>Up to 5 of the free credits can be used on PDF Occlusion Web, for boxes and cards. The rest are for the Anki add-on.</li>
-    <li>Cancel anytime from your account. Your plan stays active until the end of the billing period.</li>
+    <li>Free credits are used first, then the ones you bought.</li>
   </ul>
 </section>
 </div>
@@ -104,20 +97,18 @@ import { watchUser, signIn, api } from "/assets/app.js";
 let user = null;
 watchUser((u) => { user = u; });
 const err = document.getElementById("buy-error");
-const terms = {
-  monthly: { amount: "$14.99", bill: "Billed monthly" },
-  yearly: { amount: "$12.49", bill: "$149.90 billed yearly, 2 months free" },
-};
-for (const t of document.querySelectorAll("[data-term]")) {
-  t.addEventListener("click", () => {
-    for (const o of document.querySelectorAll("[data-term]")) {
-      o.classList.toggle("on", o === t);
-      o.setAttribute("aria-pressed", o === t ? "true" : "false");
-    }
-    document.getElementById("sub-amount").textContent = terms[t.dataset.term].amount;
-    document.getElementById("sub-bill").textContent = terms[t.dataset.term].bill;
-    document.getElementById("sub-buy").dataset.buy = t.dataset.term;
-  });
+// from Generate, with how many credits are missing: say which packs cover them; Medium stays the suggestion
+// unless only Large does
+const need = Number(new URLSearchParams(location.search).get("need")) || 0;
+if (need > 0) {
+  const cards = [...document.querySelectorAll("[data-credits]")];
+  const covers = (c) => Number(c.dataset.credits) >= need;
+  const best = cards.slice(1).find(covers) || cards.at(-1);
+  for (const c of cards) {
+    c.classList.toggle("main-plan", c === best);
+    c.querySelector("button").classList.toggle("primary", c === best);
+    if (covers(c)) c.querySelector(".bill").textContent = `Covers the ${need.toLocaleString()} credits you need`;
+  }
 }
 for (const b of document.querySelectorAll("[data-buy]")) {
   b.addEventListener("click", async () => {

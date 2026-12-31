@@ -193,42 +193,36 @@ page("index.html", "PDF Occlusion for Anki",
 
 # ------------------------------------------------------------------ pricing
 page("pricing/index.html", "Pricing", wide=True, desc=
-     "Start with 60 free credits. Monthly is $14.99 and Yearly is $149.90, each with 1,200 credits per month, or buy 400 credits for $9.99. Boxes and cards use 1 credit per slide; quizzes use 2 credits per question.",
+     "Start with 60 free credits. Buy 100 credits for $4.99, 400 for $9.99 or 1,200 for $24.99, one time. Boxes and cards use 1 credit per slide; quizzes use 2 credits per question.",
      body=top("Pricing", "pricing") + f"""
-<p class="lede">The add-on is free. Generate, which makes the boxes, cards and quizzes for you, uses credits.</p>
+<p class="lede">The add-on is free. Generate, which makes the boxes, cards and quizzes for you, uses credits. Every new account starts with 60 free.</p>
 
 <div class="plans">
-  <div class="panel plan">
-    <h2>Free</h2>
-    <div class="price"><span class="amount">$0</span></div>
-    <div class="bill">For every new account</div>
-    <div class="credits">60 credits</div>
-    <div class="gets">60 slides, or 30 quiz questions</div>
-    <a class="btn" href="/account/">Sign In</a>
+  <div class="panel plan" data-credits="100">
+    <h2>Small</h2>
+    <div class="price"><span class="amount">$4.99</span><span class="per">one time</span></div>
+    <div class="bill">Credits never expire</div>
+    <div class="credits">100 credits</div>
+    <div class="gets">100 slides, or 50 quiz questions</div>
+    <button data-buy="pack_small">Buy Credits</button>
   </div>
 
-  <div class="panel plan main-plan">
-    <div class="plan-head">
-      <h2>Subscription</h2>
-      <div class="seg" role="group" aria-label="Billing">
-        <button type="button" class="on" data-term="monthly" aria-pressed="true">Monthly</button>
-        <button type="button" data-term="yearly" aria-pressed="false">Yearly</button>
-      </div>
-    </div>
-    <div class="price"><span class="amount" id="sub-amount">$14.99</span><span class="per">per month</span></div>
-    <div class="bill" id="sub-bill">Billed monthly</div>
-    <div class="credits">1,200 credits every month</div>
-    <div class="gets">1,200 slides, or 600 quiz questions</div>
-    <button class="primary" data-buy="monthly" id="sub-buy">Subscribe</button>
-  </div>
-
-  <div class="panel plan">
-    <h2>Credit Pack</h2>
+  <div class="panel plan main-plan" data-credits="400">
+    <h2>Medium</h2>
     <div class="price"><span class="amount">$9.99</span><span class="per">one time</span></div>
     <div class="bill">Credits never expire</div>
     <div class="credits">400 credits</div>
     <div class="gets">400 slides, or 200 quiz questions</div>
-    <button data-buy="pack">Buy Credits</button>
+    <button class="primary" data-buy="pack">Buy Credits</button>
+  </div>
+
+  <div class="panel plan" data-credits="1200">
+    <h2>Large</h2>
+    <div class="price"><span class="amount">$24.99</span><span class="per">one time</span></div>
+    <div class="bill">Credits never expire</div>
+    <div class="credits">1,200 credits</div>
+    <div class="gets">1,200 slides, or 600 quiz questions</div>
+    <button data-buy="pack_large">Buy Credits</button>
   </div>
 </div>
 <p class="error hidden center" id="buy-error" role="alert"></p>
@@ -249,9 +243,8 @@ page("pricing/index.html", "Pricing", wide=True, desc=
 <section>
   <h2>Details</h2>
   <ul class="dots details">
-    <li>Subscription credits renew each month. Credit Pack credits are used after those run out.</li>
     <li>Up to 5 of the free credits can be used on PDF Occlusion Web, for boxes and cards. The rest are for the Anki add-on.</li>
-    <li>Cancel anytime from your account. Your plan stays active until the end of the billing period.</li>
+    <li>Free credits are used first, then the ones you bought.</li>
   </ul>
 </section>
 </div>
@@ -260,20 +253,18 @@ import { watchUser, signIn, api } from "/assets/app.js";
 let user = null;
 watchUser((u) => { user = u; });
 const err = document.getElementById("buy-error");
-const terms = {
-  monthly: { amount: "$14.99", bill: "Billed monthly" },
-  yearly: { amount: "$12.49", bill: "$149.90 billed yearly, 2 months free" },
-};
-for (const t of document.querySelectorAll("[data-term]")) {
-  t.addEventListener("click", () => {
-    for (const o of document.querySelectorAll("[data-term]")) {
-      o.classList.toggle("on", o === t);
-      o.setAttribute("aria-pressed", o === t ? "true" : "false");
-    }
-    document.getElementById("sub-amount").textContent = terms[t.dataset.term].amount;
-    document.getElementById("sub-bill").textContent = terms[t.dataset.term].bill;
-    document.getElementById("sub-buy").dataset.buy = t.dataset.term;
-  });
+// from Generate, with how many credits are missing: say which packs cover them; Medium stays the suggestion
+// unless only Large does
+const need = Number(new URLSearchParams(location.search).get("need")) || 0;
+if (need > 0) {
+  const cards = [...document.querySelectorAll("[data-credits]")];
+  const covers = (c) => Number(c.dataset.credits) >= need;
+  const best = cards.slice(1).find(covers) || cards.at(-1);
+  for (const c of cards) {
+    c.classList.toggle("main-plan", c === best);
+    c.querySelector("button").classList.toggle("primary", c === best);
+    if (covers(c)) c.querySelector(".bill").textContent = `Covers the ${need.toLocaleString()} credits you need`;
+  }
 }
 for (const b of document.querySelectorAll("[data-buy]")) {
   b.addEventListener("click", async () => {
@@ -296,7 +287,7 @@ for (const b of document.querySelectorAll("[data-buy]")) {
 # ------------------------------------------------------------------ account
 # Account matters: credits, plan, billing, installs, history, sign out and
 # delete. Quizzes have their own home at /quiz/.
-page("account/index.html", "Account", "Your credits, plan and linked Anki installs.", index=False, app=True,
+page("account/index.html", "Account", "Your credits and linked Anki installs.", index=False, app=True,
      body=f"""<div class="qh-wrap">
 <div class="h-top">
   <div class="h-top-left">
@@ -321,7 +312,7 @@ page("account/index.html", "Account", "Your credits, plan and linked Anki instal
     </div>
     <div class="h-card hidden" id="signed-out">
       <div class="h-row">
-        <div class="h-left"><div class="h-name">Sign In to See Your Credits and Plan</div></div>
+        <div class="h-left"><div class="h-name">Sign In to See Your Credits</div></div>
         <div class="h-actions"><button class="h-btn" id="sign-in" type="button">{{G_ICON}}Sign In with Google</button></div>
       </div>
     </div>
@@ -333,15 +324,14 @@ page("account/index.html", "Account", "Your credits, plan and linked Anki instal
         <div class="h-row">
           <div class="h-left"><div class="h-name">Credits</div></div>
           <div class="h-actions">
-            <a class="h-btn" href="/pricing/" id="upgrade">View Plans</a>
-            <button class="h-btn outline" id="pack" type="button">Buy 400 Credits</button>
+            <a class="h-btn" href="/pricing/" id="upgrade">Buy Credits</a>
             <button class="h-btn outline hidden" id="billing" type="button">Manage Billing</button>
           </div>
         </div>
         <div class="h-list a-credits">
           <div class="a-left"><span id="left">0</span> <span class="a-left-note" id="left-note">credits remaining</span></div>
           <dl class="a-kv">
-            <dt>Plan</dt><dd id="plan">None</dd>
+            <dt class="hidden" id="plan-k">Plan</dt><dd class="hidden" id="plan"></dd>
             <dt class="hidden" id="month-k">This month</dt><dd class="hidden" id="month"></dd>
             <dt class="hidden" id="free-k">Free Credits</dt><dd class="hidden" id="free"></dd>
           </dl>
@@ -389,7 +379,7 @@ let known = false;
 setTimeout(() => { if (!known) $("signed-out").classList.remove("hidden"); }, 8000);
 const paid = new URLSearchParams(location.search).get("paid");
 if (paid) {
-  $("paid").textContent = paid === "pack" ? "Thank you. 400 credits were added to your account." : "Thank you. Your plan is active.";
+  $("paid").textContent = `Thank you. ${{ pack_small: "100", pack_large: "1,200" }[paid] || "400"} credits were added to your account.`;
   $("paid").classList.remove("hidden");
 }
 // credits from the server, or pages from a server that does not count credits yet
@@ -445,9 +435,8 @@ async function load() {
   $("left").textContent = n(anywhere);
   $("left-note").textContent = anywhere === 1 ? "credit remaining" : "credits remaining";
   row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on${me.web_trial_left ? `, up to ${n(me.web_trial_left)} of them on the website` : ""}` : "");
-  $("plan").textContent = me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "None";
+  row("plan", me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "");
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
-  $("upgrade").classList.toggle("hidden", !!me.plan);
   $("billing").classList.toggle("hidden", !me.plan && !c.pack && !paid);
   const dev = $("devices"); dev.replaceChildren();
   for (const d of me.devices) dev.append(item(d.label || "Anki", d.last_used ? `Last used ${when(d.last_used)}` : `Linked ${when(d.created_at)}`, d.id ? signOutOne(d) : null));
@@ -472,7 +461,6 @@ async function go(path, body) {
   try { const { url } = await api(path, { method: "POST", body, user }); location.href = url; }
   catch (e) { err(e.message); }
 }
-$("pack").addEventListener("click", () => go("/v1/checkout", { product: "pack" }));
 $("billing").addEventListener("click", () => go("/v1/portal"));
 const asking = (on) => {
   $("delete").classList.toggle("hidden", on);
@@ -827,7 +815,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
     <li><b>Usage records.</b> For each use of Generate we record the document name, the number of pages, the date and the credits consumed.</li>
     <li><b>Quizzes.</b> When you make a quiz, we keep its questions, answers and explanations, with the document name, in your account so you can take it later on any device. A quiz may also keep images of the lecture slides used in its questions. If you share a quiz, anyone with its link can view it until you change the link. Your answers to a quiz are kept in your browser and, when you are signed in, saved to your account so your progress follows you across devices.</li>
     <li><b>Decks made on this website.</b> PDFs you open in PDF Occlusion Web, and the boxes you draw on them, stay in your browser. When you choose Send to Anki, the PDF, any notes PDF you attach, the boxes, the title and the deck name are uploaded to your account so the add-on can make the cards. They are deleted from our servers as soon as the add-on has made the cards, or after 30 days if it never does; the title and the number of cards are kept for another 30 days so the website can show that the deck reached Anki. Download Deck makes the deck file in your browser and sends nothing.</li>
-    <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer. When you use free credits on this website, we keep one-way fingerprints of your email address, your browser's identifier and your network address, which we use only to limit free use. The network fingerprint is deleted within about two months; the others are kept, including after you delete your account, so that free credits are given once.</li>
+    <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer. When you use free credits on this website, we keep one-way fingerprints of your email address, your browser's identifier and your network address, and when you use Generate in the add-on without signing in, of your network address; we use them only to limit free use. The network fingerprint is deleted within about two months; the others are kept, including after you delete your account, so that free credits are given once.</li>
     <li><b>Usage statistics.</b> The add-on reports which of its buttons and features are used, page and card counts, how many PDF Occlusion cards you review each day, errors, and its own, Anki's and your operating system's versions, tagged with the one-way computer fingerprint described above and, when you are signed in, your account. It does not report page images, file names, card text or anything you type. You can turn this off with the <code>usage_stats</code> setting in the add-on's config. This website records the pages you view, the links and buttons you click, whether signing in and linking worked, and the site that referred you, tagged with a random identifier stored in your browser.</li>
     <li><b>Payment information.</b> Payments are processed by a third-party payment processor. We do not receive or store full payment card numbers. We retain the customer and transaction identifiers needed to provide what you purchased.</li>
   </ul>
@@ -868,7 +856,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
 page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion.",
      body=top("Terms of Service") + f"""
 <div class="prose">
-  <p class="muted center" style="margin-top:14px">Effective November 21, 2026</p>
+  <p class="muted center" style="margin-top:14px">Effective December 30, 2026</p>
 
   <h2>1. Acceptance</h2>
   <p>These Terms of Service (the "Terms") govern your access to and use of this website, the PDF Occlusion add-on and the Generate service (together, the "Service"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.</p>
@@ -883,10 +871,10 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
   <p>The add-on's source code is licensed under the MIT License. These Terms govern the online features of the Service, including accounts, credits and Generate.</p>
 
   <h2>5. Credits</h2>
-  <p>Generate is measured in credits. Each slide processed for boxes or cards consumes one credit; slides are counted as they are completed. Each quiz question consumes two credits once the quiz is ready. Credits have no cash value and are not transferable. Credits included with a subscription expire at the end of each monthly period. Purchased credits do not expire while your account remains active.</p>
+  <p>Generate is measured in credits. Each slide processed for boxes or cards consumes one credit; slides are counted as they are completed. Each quiz question consumes two credits once the quiz is ready. Credits have no cash value and are not transferable. Purchased credits do not expire while your account remains active.</p>
 
-  <h2>6. Subscriptions and Payment</h2>
-  <p>Subscriptions are billed in advance and renew automatically at the end of each period until cancelled. You may cancel at any time; cancellation takes effect at the end of the current period. Except where required by law, all fees are non-refundable. We may change prices with notice, effective at your next renewal. You are responsible for applicable taxes.</p>
+  <h2>6. Payment</h2>
+  <p>Credits are sold in packs for a single payment that does not renew. Except where required by law, all fees are non-refundable. We may change prices at any time; a change does not affect credits you have already bought. You are responsible for applicable taxes.</p>
 
   <h2>7. Your Content</h2>
   <p>You retain all rights to the documents and other material you submit. You grant us a limited, non-exclusive license to process that material solely to provide the Service to you. You represent that you have all rights necessary to submit it and that doing so does not violate any law or the rights of any third party.</p>
