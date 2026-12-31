@@ -479,11 +479,10 @@ async function load() {
   const me = await api("/v1/me", { user });
   const c = credits(me);
   $("who").textContent = me.email || "";
-  // the big number is what works everywhere, Make Cards included; the free
-  // credits only work in the add-on, so they get their own row
-  const anywhere = me.web_credits_left ?? c.left;
-  $("left").textContent = n(anywhere);
-  $("left-note").textContent = anywhere === 1 ? "credit remaining" : "credits remaining";
+  // everything the account has, free credits included; the row under it says
+  // where the free ones can be used
+  $("left").textContent = n(c.left);
+  $("left-note").textContent = c.left === 1 ? "credit remaining" : "credits remaining";
   row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on${me.web_trial_left ? `, up to ${n(me.web_trial_left)} of them on the website` : ""}` : "");
   row("plan", me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "");
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
