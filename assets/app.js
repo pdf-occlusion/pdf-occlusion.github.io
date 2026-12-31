@@ -39,11 +39,27 @@ async function auth() {
   return authPromise;
 }
 
+// Someone who came from a friend's link (/?ref=, kept by the page beacon) has
+// signed in: tell the server once. Waited for, so that the page's own first
+// call does not make the account at the same moment, but never for long.
+async function claimReferral(user) {
+  let code = null;
+  try { code = localStorage.getItem("po-ref"); } catch {}
+  if (!code) return;
+  const done = () => { try { localStorage.removeItem("po-ref"); } catch {} };
+  const call = api("/v1/referral", { method: "POST", body: { code }, user }).then(done, (e) => { if (e.status && e.status < 500) done(); });
+  await Promise.race([call, new Promise((ok) => setTimeout(ok, 4000))]);
+}
+
 // Calls back with the signed-in user, or null, now and on every change.
 export async function watchUser(cb) {
-  if (DEV_USER) { cb(DEV_USER); return; }
+  if (DEV_USER) { await claimReferral(DEV_USER); cb(DEV_USER); return; }
   const { lib, auth: au } = await auth();
-  lib.onAuthStateChanged(au, cb);
+  lib.onAuthStateChanged(au, async (user) => {
+    if (user) await claimReferral(user);
+    // signed out, or into another account, while waiting: that change calls back itself
+    if (au.currentUser === user) cb(user);
+  });
 }
 
 export async function signIn() {

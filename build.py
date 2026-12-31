@@ -49,6 +49,9 @@ BEACON = """<script>
       try { navigator.sendBeacon(api, new Blob([JSON.stringify({ anon: id, events: [{ name: name, at: Date.now(), props: props }] })], { type: "text/plain" })); } catch (e) {}
     };
     window.poTrack = send;
+    // a friend's link (/?ref=CODE): kept until this visitor signs in (app.js)
+    var from = new URLSearchParams(location.search).get("ref") || "";
+    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(from)) localStorage.setItem("po-ref", from.toUpperCase());
     var ref = document.referrer ? new URL(document.referrer).hostname : "";
     var utm = new URLSearchParams(location.search).get("utm_source") || "";
     send("page_view", { path: location.pathname, ref: ref === location.hostname ? "" : ref, utm: utm.slice(0, 40) });
@@ -130,6 +133,7 @@ page("index.html", "PDF Occlusion for Anki",
      "PDF Occlusion is an Anki add-on that turns lecture PDFs into image occlusion cards. Generate places the boxes, writes text cards or makes a practice quiz.",
      body=top("PDF Occlusion for Anki", small=False) + f"""
 <p class="lede">Turn any PDF into Anki cards by covering the parts you want to remember.</p>
+<p class="note center hidden" id="from-friend" style="text-wrap:balance">A friend sent you 50 extra credits. Sign in and run Generate in Anki to get them.</p>
 
 <div class="cta">
   {GET}
@@ -189,7 +193,9 @@ page("index.html", "PDF Occlusion for Anki",
   <h2>Free to Install</h2>
   <div class="cta">{GET}</div>
 </section>
-""")
+""", script="""<script>
+if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) document.getElementById("from-friend").classList.remove("hidden");
+</script>""")
 
 # ------------------------------------------------------------------ pricing
 page("pricing/index.html", "Pricing", wide=True, desc=
@@ -330,6 +336,14 @@ page("account/index.html", "Account", "Your credits and linked Anki installs.", 
         </div>
       </div>
 
+      <div class="h-card hidden" id="refer">
+        <div class="h-row">
+          <div class="h-left"><div class="h-name">Refer a Friend</div><div class="h-count" id="refer-count"></div></div>
+          <div class="h-actions"><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
+        </div>
+        <div class="h-list"><div class="h-empty" id="refer-how"></div></div>
+      </div>
+
       <div class="h-card" id="devices-panel">
         <div class="h-row">
           <div class="h-left"><div class="h-name">Anki Installs</div></div>
@@ -416,6 +430,12 @@ function signOutOne(d) {
   });
   return b;
 }
+let link = "";
+$("refer-copy").addEventListener("click", async () => {
+  const b = $("refer-copy");
+  try { await navigator.clipboard.writeText(link); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy Link"; }, 2000); }
+  catch { $("refer-how").textContent = link; }
+});
 const row = (id, text) => { $(id).textContent = text || ""; $(id).classList.toggle("hidden", !text); $(id + "-k").classList.toggle("hidden", !text); };
 async function load() {
   const me = await api("/v1/me", { user });
@@ -429,7 +449,15 @@ async function load() {
   row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on${me.web_trial_left ? `, up to ${n(me.web_trial_left)} of them on the website` : ""}` : "");
   row("plan", me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "");
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
-  $("billing").classList.toggle("hidden", !me.plan && !c.pack && !paid);
+  $("billing").classList.toggle("hidden", !(me.billing ?? (me.plan || c.pack)) && !paid);
+  const f = me.referral;
+  $("refer").classList.toggle("hidden", !f);
+  if (f) {
+    link = f.url;
+    $("refer-how").textContent = `You each get ${n(f.credits)} credits when a friend signs up with your link and runs Generate in Anki.`;
+    $("refer-count").textContent = f.friends ? `${f.friends} of ${f.friends_max} friends` : "";
+    $("refer-copy").disabled = f.friends >= f.friends_max;
+  }
   const dev = $("devices"); dev.replaceChildren();
   for (const d of me.devices) dev.append(item(d.label || "Anki", d.last_used ? `Last used ${when(d.last_used)}` : `Linked ${when(d.created_at)}`, d.id ? signOutOne(d) : null));
   dev.classList.toggle("hidden", me.devices.length === 0);
@@ -795,7 +823,7 @@ addEventListener("pagehide", leave);
 page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion.",
      body=top("Privacy Policy") + f"""
 <div class="prose">
-  <p class="muted center" style="margin-top:14px">Effective December 30, 2026</p>
+  <p class="muted center" style="margin-top:14px">Effective December 31, 2026</p>
 
   <h2>1. Scope</h2>
   <p>This Privacy Policy describes how PDF Occlusion ("we", "us" or "our") collects, uses and discloses information in connection with this website, the PDF Occlusion add-on and the Generate service (together, the "Service"). By using the Service you acknowledge the practices described in this policy.</p>
@@ -805,6 +833,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
     <li><b>Account information.</b> When you sign in, we receive your email address and an account identifier from the sign-in provider you choose.</li>
     <li><b>Submitted content.</b> When you use Generate to make boxes, cards or a quiz, the add-on transmits the text of every page of the PDF, a few page images to identify the document, images of the pages you select and the text found on them, the settings and instructions you choose, and any notes you attach ("Submitted Content"). To make them, the Service first works out what the document is and what each page teaches; those notes are part of Submitted Content.</li>
     <li><b>Usage records.</b> For each use of Generate we record the document name, the number of pages, the date and the credits consumed.</li>
+    <li><b>Referrals.</b> When you create an account after opening a friend's referral link, we record which account the link belongs to, so both accounts can receive their credits. We do not show either of you the other's email address.</li>
     <li><b>Quizzes.</b> When you make a quiz, we keep its questions, answers and explanations, with the document name, in your account so you can take it later on any device. A quiz may also keep images of the lecture slides used in its questions. If you share a quiz, anyone with its link can view it until you change the link. Your answers to a quiz are kept in your browser and, when you are signed in, saved to your account so your progress follows you across devices.</li>
     <li><b>Decks made on this website.</b> PDFs you open in PDF Occlusion Web, and the boxes you draw on them, stay in your browser. When you choose Send to Anki, the PDF, any notes PDF you attach, the boxes, the title and the deck name are uploaded to your account so the add-on can make the cards. They are deleted from our servers as soon as the add-on has made the cards, or after 30 days if it never does; the title and the number of cards are kept for another 30 days so the website can show that the deck reached Anki. Download Deck makes the deck file in your browser and sends nothing.</li>
     <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer. When you use free credits on this website, we keep one-way fingerprints of your email address, your browser's identifier and your network address, and when you use Generate in the add-on without signing in, of your network address; we use them only to limit free use. The network fingerprint is deleted within about two months; the others are kept, including after you delete your account, so that free credits are given once.</li>
@@ -848,7 +877,7 @@ page("privacy/index.html", "Privacy Policy", "Privacy policy for PDF Occlusion."
 page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion.",
      body=top("Terms of Service") + f"""
 <div class="prose">
-  <p class="muted center" style="margin-top:14px">Effective December 30, 2026</p>
+  <p class="muted center" style="margin-top:14px">Effective December 31, 2026</p>
 
   <h2>1. Acceptance</h2>
   <p>These Terms of Service (the "Terms") govern your access to and use of this website, the PDF Occlusion add-on and the Generate service (together, the "Service"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.</p>
@@ -864,6 +893,7 @@ page("terms/index.html", "Terms of Service", "Terms of service for PDF Occlusion
 
   <h2>5. Credits</h2>
   <p>Generate is measured in credits. Each slide processed for boxes or cards consumes one credit; slides are counted as they are completed. Each quiz question consumes two credits once the quiz is ready. Credits have no cash value and are not transferable. Purchased credits do not expire while your account remains active.</p>
+  <p>Referral credits are added to both accounts when a new user who joined through a referral link first runs Generate in Anki. They are limited to one reward per computer and ten friends per account, and there is a monthly limit across all users. We may change or end the referral offer, and may remove credits obtained by creating accounts to refer yourself.</p>
 
   <h2>6. Payment</h2>
   <p>Credits are sold in packs for a single payment that does not renew. Except where required by law, all fees are non-refundable. We may change prices at any time; a change does not affect credits you have already bought. You are responsible for applicable taxes.</p>

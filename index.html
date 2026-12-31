@@ -31,6 +31,7 @@
 </div>
 
 <p class="lede">Turn any PDF into Anki cards by covering the parts you want to remember.</p>
+<p class="note center hidden" id="from-friend" style="text-wrap:balance">A friend sent you 50 extra credits. Sign in and run Generate in Anki to get them.</p>
 
 <div class="cta">
   <a class="btn primary big" href="https://ankiweb.net/shared/info/783821131"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Get the Add-on</a>
@@ -99,6 +100,9 @@
   </nav>
 </footer>
 <script>
+if (/[?&]ref=[A-Z2-9]{4}-[A-Z2-9]{4}(&|$)/i.test(location.search)) document.getElementById("from-friend").classList.remove("hidden");
+</script>
+<script>
 (function () {
   try {
     var k = "po-anon", id = localStorage.getItem(k);
@@ -108,6 +112,9 @@
       try { navigator.sendBeacon(api, new Blob([JSON.stringify({ anon: id, events: [{ name: name, at: Date.now(), props: props }] })], { type: "text/plain" })); } catch (e) {}
     };
     window.poTrack = send;
+    // a friend's link (/?ref=CODE): kept until this visitor signs in (app.js)
+    var from = new URLSearchParams(location.search).get("ref") || "";
+    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(from)) localStorage.setItem("po-ref", from.toUpperCase());
     var ref = document.referrer ? new URL(document.referrer).hostname : "";
     var utm = new URLSearchParams(location.search).get("utm_source") || "";
     send("page_view", { path: location.pathname, ref: ref === location.hostname ? "" : ref, utm: utm.slice(0, 40) });

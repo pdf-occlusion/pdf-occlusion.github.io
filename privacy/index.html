@@ -32,7 +32,7 @@
 </div>
 
 <div class="prose">
-  <p class="muted center" style="margin-top:14px">Effective December 30, 2026</p>
+  <p class="muted center" style="margin-top:14px">Effective December 31, 2026</p>
 
   <h2>1. Scope</h2>
   <p>This Privacy Policy describes how PDF Occlusion ("we", "us" or "our") collects, uses and discloses information in connection with this website, the PDF Occlusion add-on and the Generate service (together, the "Service"). By using the Service you acknowledge the practices described in this policy.</p>
@@ -42,6 +42,7 @@
     <li><b>Account information.</b> When you sign in, we receive your email address and an account identifier from the sign-in provider you choose.</li>
     <li><b>Submitted content.</b> When you use Generate to make boxes, cards or a quiz, the add-on transmits the text of every page of the PDF, a few page images to identify the document, images of the pages you select and the text found on them, the settings and instructions you choose, and any notes you attach ("Submitted Content"). To make them, the Service first works out what the document is and what each page teaches; those notes are part of Submitted Content.</li>
     <li><b>Usage records.</b> For each use of Generate we record the document name, the number of pages, the date and the credits consumed.</li>
+    <li><b>Referrals.</b> When you create an account after opening a friend's referral link, we record which account the link belongs to, so both accounts can receive their credits. We do not show either of you the other's email address.</li>
     <li><b>Quizzes.</b> When you make a quiz, we keep its questions, answers and explanations, with the document name, in your account so you can take it later on any device. A quiz may also keep images of the lecture slides used in its questions. If you share a quiz, anyone with its link can view it until you change the link. Your answers to a quiz are kept in your browser and, when you are signed in, saved to your account so your progress follows you across devices.</li>
     <li><b>Decks made on this website.</b> PDFs you open in PDF Occlusion Web, and the boxes you draw on them, stay in your browser. When you choose Send to Anki, the PDF, any notes PDF you attach, the boxes, the title and the deck name are uploaded to your account so the add-on can make the cards. They are deleted from our servers as soon as the add-on has made the cards, or after 30 days if it never does; the title and the number of cards are kept for another 30 days so the website can show that the deck reached Anki. Download Deck makes the deck file in your browser and sends nothing.</li>
     <li><b>Installation identifiers.</b> Linking the add-on to your account creates a key stored on your device. We retain only a one-way fingerprint of that key. The add-on also sends a one-way fingerprint of your computer's hardware identifier, which we use to limit free credits to one allowance per computer; the identifier itself never leaves your computer. When you use free credits on this website, we keep one-way fingerprints of your email address, your browser's identifier and your network address, and when you use Generate in the add-on without signing in, of your network address; we use them only to limit free use. The network fingerprint is deleted within about two months; the others are kept, including after you delete your account, so that free credits are given once.</li>
@@ -97,6 +98,9 @@
       try { navigator.sendBeacon(api, new Blob([JSON.stringify({ anon: id, events: [{ name: name, at: Date.now(), props: props }] })], { type: "text/plain" })); } catch (e) {}
     };
     window.poTrack = send;
+    // a friend's link (/?ref=CODE): kept until this visitor signs in (app.js)
+    var from = new URLSearchParams(location.search).get("ref") || "";
+    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(from)) localStorage.setItem("po-ref", from.toUpperCase());
     var ref = document.referrer ? new URL(document.referrer).hostname : "";
     var utm = new URLSearchParams(location.search).get("utm_source") || "";
     send("page_view", { path: location.pathname, ref: ref === location.hostname ? "" : ref, utm: utm.slice(0, 40) });

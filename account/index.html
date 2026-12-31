@@ -70,6 +70,14 @@
         </div>
       </div>
 
+      <div class="h-card hidden" id="refer">
+        <div class="h-row">
+          <div class="h-left"><div class="h-name">Refer a Friend</div><div class="h-count" id="refer-count"></div></div>
+          <div class="h-actions"><button class="h-btn" id="refer-copy" type="button">Copy Link</button></div>
+        </div>
+        <div class="h-list"><div class="h-empty" id="refer-how"></div></div>
+      </div>
+
       <div class="h-card" id="devices-panel">
         <div class="h-row">
           <div class="h-left"><div class="h-name">Anki Installs</div></div>
@@ -164,6 +172,12 @@ function signOutOne(d) {
   });
   return b;
 }
+let link = "";
+$("refer-copy").addEventListener("click", async () => {
+  const b = $("refer-copy");
+  try { await navigator.clipboard.writeText(link); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy Link"; }, 2000); }
+  catch { $("refer-how").textContent = link; }
+});
 const row = (id, text) => { $(id).textContent = text || ""; $(id).classList.toggle("hidden", !text); $(id + "-k").classList.toggle("hidden", !text); };
 async function load() {
   const me = await api("/v1/me", { user });
@@ -177,7 +191,15 @@ async function load() {
   row("free", me.web_credits_left != null && c.free ? `${n(c.free)} in the Anki add-on${me.web_trial_left ? `, up to ${n(me.web_trial_left)} of them on the website` : ""}` : "");
   row("plan", me.plan === "yearly" ? "Yearly" : me.plan === "monthly" ? "Monthly" : "");
   row("month", me.plan ? `${n(c.used)} of ${n(c.allowance)} used` : "");
-  $("billing").classList.toggle("hidden", !me.plan && !c.pack && !paid);
+  $("billing").classList.toggle("hidden", !(me.billing ?? (me.plan || c.pack)) && !paid);
+  const f = me.referral;
+  $("refer").classList.toggle("hidden", !f);
+  if (f) {
+    link = f.url;
+    $("refer-how").textContent = `You each get ${n(f.credits)} credits when a friend signs up with your link and runs Generate in Anki.`;
+    $("refer-count").textContent = f.friends ? `${f.friends} of ${f.friends_max} friends` : "";
+    $("refer-copy").disabled = f.friends >= f.friends_max;
+  }
   const dev = $("devices"); dev.replaceChildren();
   for (const d of me.devices) dev.append(item(d.label || "Anki", d.last_used ? `Last used ${when(d.last_used)}` : `Linked ${when(d.created_at)}`, d.id ? signOutOne(d) : null));
   dev.classList.toggle("hidden", me.devices.length === 0);
@@ -235,6 +257,9 @@ $("unlink").addEventListener("click", async () => {
       try { navigator.sendBeacon(api, new Blob([JSON.stringify({ anon: id, events: [{ name: name, at: Date.now(), props: props }] })], { type: "text/plain" })); } catch (e) {}
     };
     window.poTrack = send;
+    // a friend's link (/?ref=CODE): kept until this visitor signs in (app.js)
+    var from = new URLSearchParams(location.search).get("ref") || "";
+    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(from)) localStorage.setItem("po-ref", from.toUpperCase());
     var ref = document.referrer ? new URL(document.referrer).hostname : "";
     var utm = new URLSearchParams(location.search).get("utm_source") || "";
     send("page_view", { path: location.pathname, ref: ref === location.hostname ? "" : ref, utm: utm.slice(0, 40) });

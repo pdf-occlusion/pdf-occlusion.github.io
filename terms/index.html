@@ -32,7 +32,7 @@
 </div>
 
 <div class="prose">
-  <p class="muted center" style="margin-top:14px">Effective December 30, 2026</p>
+  <p class="muted center" style="margin-top:14px">Effective December 31, 2026</p>
 
   <h2>1. Acceptance</h2>
   <p>These Terms of Service (the "Terms") govern your access to and use of this website, the PDF Occlusion add-on and the Generate service (together, the "Service"). By using the Service you agree to these Terms. If you do not agree, do not use the Service.</p>
@@ -48,6 +48,7 @@
 
   <h2>5. Credits</h2>
   <p>Generate is measured in credits. Each slide processed for boxes or cards consumes one credit; slides are counted as they are completed. Each quiz question consumes two credits once the quiz is ready. Credits have no cash value and are not transferable. Purchased credits do not expire while your account remains active.</p>
+  <p>Referral credits are added to both accounts when a new user who joined through a referral link first runs Generate in Anki. They are limited to one reward per computer and ten friends per account, and there is a monthly limit across all users. We may change or end the referral offer, and may remove credits obtained by creating accounts to refer yourself.</p>
 
   <h2>6. Payment</h2>
   <p>Credits are sold in packs for a single payment that does not renew. Except where required by law, all fees are non-refundable. We may change prices at any time; a change does not affect credits you have already bought. You are responsible for applicable taxes.</p>
@@ -103,6 +104,9 @@
       try { navigator.sendBeacon(api, new Blob([JSON.stringify({ anon: id, events: [{ name: name, at: Date.now(), props: props }] })], { type: "text/plain" })); } catch (e) {}
     };
     window.poTrack = send;
+    // a friend's link (/?ref=CODE): kept until this visitor signs in (app.js)
+    var from = new URLSearchParams(location.search).get("ref") || "";
+    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(from)) localStorage.setItem("po-ref", from.toUpperCase());
     var ref = document.referrer ? new URL(document.referrer).hostname : "";
     var utm = new URLSearchParams(location.search).get("utm_source") || "";
     send("page_view", { path: location.pathname, ref: ref === location.hostname ? "" : ref, utm: utm.slice(0, 40) });
